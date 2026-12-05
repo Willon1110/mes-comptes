@@ -479,6 +479,10 @@ button.nb{cursor:pointer}.nb svg{width:13px;height:13px}.nb .nsw{margin-left:3px
 .npsum .f{background:color-mix(in srgb,var(--fx) 15%,var(--surface));color:color-mix(in srgb,var(--fx) 78%,var(--ink))}.npsum .v{background:color-mix(in srgb,var(--vx) 15%,var(--surface));color:color-mix(in srgb,var(--vx) 70%,var(--ink))}.npsum .s{background:color-mix(in srgb,var(--ochre) 18%,var(--surface));color:color-mix(in srgb,var(--ochre) 75%,var(--ink))}.npsum .t{background:var(--surface-2);color:var(--muted)}.npsum .t b{color:var(--ink)}
 .prow .nbl{margin-bottom:3px}
 .tl .fq{font-style:normal;display:inline-flex;align-items:center;gap:4px;align-self:flex-start;margin:3px 0 2px;padding:2px 8px 2px 6px;border-radius:8px;line-height:1.35;background:color-mix(in srgb,var(--ochre) 18%,var(--surface));color:color-mix(in srgb,var(--ochre) 75%,var(--ink));font-size:11.5px;font-weight:800}.tl .fq svg{width:12px;height:12px}
+.gsum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 8px}.gsum>div{border-radius:12px;padding:8px 10px;font-size:12px;font-weight:700;display:flex;flex-direction:column}.gsum b{font-size:18px;font-weight:800}
+.gsum .ok{background:color-mix(in srgb,var(--pos) 15%,var(--surface));color:color-mix(in srgb,var(--pos) 75%,var(--ink))}.gsum .id{background:color-mix(in srgb,var(--ochre) 18%,var(--surface));color:color-mix(in srgb,var(--ochre) 75%,var(--ink))}.gsum .tf{background:var(--surface-2);color:var(--muted)}.gsum .tf b{color:var(--ink)}
+.row.gdone .l,.ev.done .n{color:var(--pos)}.addg{color:var(--accent)!important;opacity:.85}.ev[data-act]{cursor:pointer}.chip.ok{background:color-mix(in srgb,var(--pos) 18%,var(--surface));color:var(--pos)}
+.gdonecard{border:1.5px solid var(--pos);display:flex;flex-direction:column;gap:3px}.gdonecard small{color:var(--muted)}
 .prepbar{display:flex;gap:4px;margin:0 0 14px}.prepbar i{flex:1;height:5px;border-radius:3px;background:var(--surface-2)}.prepbar i.done{background:var(--pos)}.prepbar i.on{background:var(--accent)}
 .prepq{font-size:21px;font-weight:800;color:var(--ink);margin:2px 0 8px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}.prepq small{flex-basis:100%;font-size:13px;font-weight:600;color:var(--muted)}.prepq .ni{width:30px;height:30px}
 .prepnav{position:sticky;bottom:0;display:grid;grid-template-columns:1fr 1fr 1.7fr;gap:8px;padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:var(--surface);margin-top:16px;z-index:2}.prepnav .btn{padding-left:6px;padding-right:6px}
@@ -669,7 +673,7 @@ input.picker{cursor:pointer;caret-color:transparent}
   <div class="logo" aria-hidden="true">mc</div>
   <div style="flex:1">
     <div class="app">Mes Comptes</div>
-    <div class="ver">v5.13 · <span class="dot" id="syncdot"></span><span id="synctxt">Chargement…</span></div>
+    <div class="ver">v5.14 · <span class="dot" id="syncdot"></span><span id="synctxt">Chargement…</span></div>
   </div>
   <button class="alertbtn" id="alertbtn" data-act="openAlerts" hidden aria-label="Points à vérifier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.3v.01"/></svg><span class="ab" id="alertn">0</span></button>
   <button class="histbtn prevbtn" data-act="openPrevSpace" aria-label="Prévisions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4.5V3h6v1.5"/><path d="M9 10h6M9 14h6M9 18h3"/></svg><i class="pdot" id="prevdot" hidden></i></button>
@@ -697,7 +701,7 @@ input.picker{cursor:pointer;caret-color:transparent}
 
 <script>
 "use strict";
-const VERSION = "5.13";
+const VERSION = "5.14";
 const LOCAL_ONLY=false, LOCAL_KEY="mcl.data";
 let PERSONS = [["famille","Famille"],["william","William"],["ingrid","Ingrid"],["leonard","Léonard"],["autre","Autre"]];
 const MEMBER_COLORS=["#C2603A","#C98F33","#6F8B4E","#4F6D8A","#8A4F6D","#3F8A86","#B85C8A","#5E7F3A"];
@@ -831,6 +835,9 @@ function virtualPlans(){
   return out;
 }
 const isGiftCat = c => !!(c&&(c.special==="birthday"||c.special==="christmas"));
+function giftGet(x,y){ if(!x) return {}; if(x.gift&&!x.gifts) x.gifts={[CUR_YM.slice(0,4)]:{text:x.gift}}; return (x.gifts||{})[String(y)]||{}; }
+function giftSet(x,y,patch){ giftGet(x,y); x.gifts=Object.assign({},x.gifts||{}); x.gifts[String(y)]=Object.assign({},x.gifts[String(y)]||{},patch); if(String(y)===CUR_YM.slice(0,4)) x.gift=x.gifts[String(y)].text||""; }
+const giftDone=(x,y)=>!!giftGet(x,y).done;
 function specSpentRange(cat,sub,y,m1,m2){ let s=0; for(let m=m1;m<=m2;m++){ const k=`${y}-${pad(m)}`; if(!TX[k]) continue; effTx(k).forEach(t=>{ if(t.kind==="expense"&&t.cat===cat&&(sub==null||t.sub===sub)) s+=conv(t.amount,curOf(t.acc),cfg.planRate); }); } return r2(s); }
 function allPlans(){ if(!memo.has("plans")) memo.set("plans",cfg.plans.concat(virtualPlans())); return memo.get("plans"); }
 function occurrences(p,ym){
@@ -902,7 +909,8 @@ function calcMonth(ym){
   const est=(cfg.varEst||{})[ym]||{}, seen=new Set();
   occ.forEach(o=>{ if((isVarExp(o.p)||((o.p.kind==="expense"||o.p.kind==="transfer"||o.p.kind==="income")&&!o.p.virtual))&&est[o.p.id]!=null){ o.amount=seen.has(o.p.id)?0:+est[o.p.id]; seen.add(o.p.id); o.est=true; } });
   Object.keys(est).filter(k=>k.startsWith("c:")).forEach(k=>{ const {cat,acc,sub,sub2}=estKeyParse(k); if(!accById(acc)) return; occ.push({p:{id:"est-"+k,virtual:true,kind:"expense",nature:"variable",label:catLabel(cat,sub,sub2),amount:+est[k],acc,cat,sub,sub2,persons:[],freq:"once",date:ym+"-01"},date:ym+"-01",key:"est-"+k+"@"+ym,label:cat,amount:+est[k],est:true}); });
-  { const y=ym.slice(0,4), m=+ym.slice(5); occ.forEach(o=>{ if(o.p.virtual&&(o.p.special==="birthday"||o.p.special==="christmas")&&!o.est){ const before=m>1?specSpentRange(o.p.cat,o.p.sub,y,1,m-1):0; o.budget=o.p.amount; o.before=before; o.amount=r2(Math.max(0,o.p.amount-before)); } }); }
+  { const y=ym.slice(0,4), m=+ym.slice(5); occ.forEach(o=>{ if(o.p.virtual&&(o.p.special==="birthday"||o.p.special==="christmas")&&!o.est){ const before=m>1?specSpentRange(o.p.cat,o.p.sub,y,1,m-1):0; o.budget=o.p.amount; o.before=before; o.amount=r2(Math.max(0,o.p.amount-before));
+      if(giftDone(subOf(o.p.cat,o.p.sub),y)){ o.done=true; o.amount=r2(Math.max(0,specSpentRange(o.p.cat,o.p.sub,y,m,m))); } } }); }
   const SK=cfg.skips||{}, skK=o=>o.p.id+"@"+o.date.slice(0,7); const skipped=occ.filter(o=>SK[skK(o)]||SK[o.key]); occ=occ.filter(o=>!(SK[skK(o)]||SK[o.key]));
   const tx=effTx(ym).slice().sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
   let sf=0,st=0;
@@ -972,7 +980,7 @@ function monthAlerts(ym){
     if(med>0&&t.amount>3*med) add({key:"big:"+t.id,type:"big",title:"Montant inhabituel",text:`${fmt(t.amount,curOf(t.acc))} en ${t.cat}, alors que d'habitude c'est environ ${fmt(med,curOf(t.acc))}.`,txs:[t]});
   });
   tx.filter(t=>t.date>TODAY&&!t.link).forEach(t=>add({key:"fut:"+t.id,type:"fut",title:"Date dans le futur",text:"Cette opération est datée après aujourd'hui. Faute de frappe sur la date ?",txs:[t]}));
-  { const y=ym.slice(0,4), m=+ym.slice(5); cfg.categories.filter(isGiftCat).forEach(cat=>cat.subs.forEach(x=>{ const b=+x.budget||0; if(!(b>0)) return;
+  { const y=ym.slice(0,4), m=+ym.slice(5); cfg.categories.filter(isGiftCat).forEach(cat=>cat.subs.forEach(x=>{ const b=+x.budget||0; if(!(b>0)||giftDone(x,y)) return;
     if(!tx.some(t=>t.kind==="expense"&&t.cat===cat.name&&t.sub===x.id)) return; const sp=specSpentRange(cat.name,x.id,y,1,m);
     if(sp>b+0.004) add({key:"gift:"+x.id+"@"+y,type:"gift",title:"Budget cadeau dépassé",text:`${cat.special==="christmas"?"Noël":"Anniversaire"} ${x.name} : ${fmt(sp,"EUR")} dépensés pour un budget de ${fmt(b,"EUR")} (dépassé de ${fmt(sp-b,"EUR")}).`}); })); }
   out.sort((a,b)=>(b.strong?1:0)-(a.strong?1:0));
@@ -1485,8 +1493,8 @@ function specItems(c,ym){
   cfg.categories.forEach(cat=>{
     if(cat.special==="birthday") cat.subs.forEach(x=>{ if(!isISO(x.birth)||+x.birth.slice(5,7)!==m||x.birth.slice(0,4)>y) return;
       const day=Math.min(+x.birth.slice(8),daysIn(+y,m)), date=`${ym}-${pad(day)}`, b=+x.budget||0;
-      out.events.push({kind:"birthday",date,day,name:x.name,gift:x.gift||"",age:ageOn(x.birth,date),budget:b,spent:specSpentRange(cat.name,x.id,y,1,m)}); });
-    if(cat.special==="christmas"&&m===12) cat.subs.forEach(x=>{ const b=+x.budget||0, sp=specSpentRange(cat.name,x.id,y,1,12); if(b>0||sp>0||x.gift) out.xmas.push({name:x.name,gift:x.gift||"",budget:b,spent:sp}); });
+      out.events.push({kind:"birthday",date,day,name:x.name,gift:giftGet(x,y).text||"",done:giftDone(x,y),cid:cat.id,sid:x.id,y,age:ageOn(x.birth,date),budget:b,spent:specSpentRange(cat.name,x.id,y,1,m)}); });
+    if(cat.special==="christmas"&&m===12) cat.subs.forEach(x=>{ const b=+x.budget||0, sp=specSpentRange(cat.name,x.id,y,1,12); out.xmas.push({name:x.name,gift:giftGet(x,y).text||"",done:giftDone(x,y),cid:cat.id,sid:x.id,y,budget:b,spent:sp}); });
   });
   out.events.sort((a,b)=>a.day-b.day);
   const adv={}; c.tx.forEach(t=>{ if(t.kind!=="expense") return; const cat=catByName(t.cat); if(!isGiftCat(cat)) return;
@@ -1501,8 +1509,9 @@ function whenTxt(iso){ const n=daysTo(iso); return n>1?"J-"+n:n===1?"demain":n==
 function specEvRows(it,max){
   const mon=s=>new Intl.DateTimeFormat("fr-FR",{month:"short",timeZone:"UTC"}).format(Date.UTC(2000,s-1,1)).replace(".","");
   const rows=[];
-  it.events.forEach(e=>{ const rest=r2(e.budget-e.spent); const st=e.budget>0?(rest>0.004?`<span class="wn">reste ${fmt(rest,"EUR")}</span>`:`<span class="ok">budget atteint</span>`):`<span>sans budget</span>`;
-    rows.push(`<div class="ev"><span class="dt"><b>${e.day}</b>${mon(+e.date.slice(5,7))}</span><span class="evm"><span class="n">${esc(e.name)}${e.age!=null?` · ${e.age} ans`:""}</span><small>${st} · ${whenTxt(e.date)}</small>${!max&&e.gift?`<small class="gift">🎁 ${esc(e.gift)}</small>`:""}</span></div>`); });
+  it.events.forEach(e=>{ const rest=r2(e.budget-e.spent); const st=e.done?`<span class="ok">cadeau fait ✓</span>`:e.budget>0?(rest>0.004?`<span class="wn">reste ${fmt(rest,"EUR")}</span>`:`<span class="ok">budget atteint</span>`):`<span>sans budget</span>`;
+    const g=!max?(e.gift?`<small class="gift">🎁 ${esc(e.gift)}</small>`:`<small class="gift addg">+ noter le cadeau</small>`):"";
+    rows.push(`<div class="ev ${e.done?"done":""}" ${!max?`data-act="openGift" data-cid="${e.cid}" data-sid="${e.sid}" data-y="${e.y}" role="button" tabindex="0"`:""}><span class="dt"><b>${e.day}</b>${mon(+e.date.slice(5,7))}</span><span class="evm"><span class="n">${esc(e.name)}${e.age!=null?` · ${e.age} ans`:""}</span><small>${st} · ${whenTxt(e.date)}</small>${g}</span></div>`); });
   it.others.forEach(o=>rows.push(`<div class="ev"><span class="dt ic">${I.spark}</span><span class="evm"><span class="n">${esc(o.label)}</span><small>${fmt(o.actual,"EUR")} / ${fmt(o.planned,"EUR")}</small></span></div>`));
   if(max&&it.advance.length>1){ const t=it.advance.reduce((x,a)=>x+a.amount,0); rows.push(`<div class="ev"><span class="dt ic">${I.tag}</span><span class="evm"><span class="n">Cadeaux en avance</span><small>${fmt(t,"EUR")} ce mois-ci</small></span></div>`); }
   else it.advance.forEach(a=>rows.push(`<div class="ev"><span class="dt ic">${I.tag}</span><span class="evm"><span class="n">${esc(a.label)}</span><small>en avance · ${fmt(a.amount,"EUR")}</small></span></div>`));
@@ -1671,7 +1680,7 @@ const YB={
       <div style="flex:1;font-size:12.5px;line-height:1.8">${pk.map(p=>`<div><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${PC[p.id]};margin-right:6px;vertical-align:-1px"></i>${p.n} <b>${fmt(p.v,"EUR")}</b></div>`).join("")}</div></div>
       <div class="pfiches">${pk.map(p=>{ const tc=Object.entries(pcat[p.id]||{}).sort((a,b)=>b[1]-a[1]).slice(0,2).map(x=>x[0]); return `<button class="pf" data-act="personYear" data-id="${p.id}" style="border-color:${PC[p.id]}"><span>${p.n}</span><b>${fmt(p.v,"EUR")}</b><small>${tc.length?"surtout : "+esc(tc.join(", ")):""}</small><small>≈ ${fmt(p.v/nM,"EUR")} / mois</small></button>`; }).join("")}</div></div>`); }},
   gifts:{name:"Anniversaires et Noël",desc:"budget et dépensé par personne",def:true,render(Y){
-    const L=[]; cfg.categories.filter(isGiftCat).forEach(c=>c.subs.forEach(x=>{ const b=+x.budget||0, s=specSpentRange(c.name,x.id,String(Y.y),1,12); if(b>0||s>0||x.gift) L.push({lab:(c.special==="christmas"?"Noël ":"Anniv. ")+x.name,b,s,g:x.gift||""}); }));
+    const L=[]; cfg.categories.filter(isGiftCat).forEach(c=>c.subs.forEach(x=>{ const b=+x.budget||0, s=specSpentRange(c.name,x.id,String(Y.y),1,12); const G=giftGet(x,Y.y); if(b>0||s>0||G.text) L.push({lab:(c.special==="christmas"?"Noël ":"Anniv. ")+x.name+(G.done?" ✓":""),b,s,g:G.text||""}); }));
     if(!L.length) return ySec("Anniversaires et Noël","",`<div class="card pad"><p class="note" style="margin:0">Aucun budget de cadeau pour l'instant.</p></div>`);
     return ySec("Anniversaires et Noël","budget de l'année",`<div class="card list">${L.map(o=>{ const p=o.b>0?o.s/o.b:(o.s>0?1.01:0), r=o.b-o.s; return `<div class="row"><div class="main"><div class="l">${esc(o.lab)}</div>${o.g?`<div class="m">🎁 ${esc(o.g)}</div>`:""}<div class="bar"><i class="${p>1?"over":p>.85?"near":""}" style="width:${Math.min(100,p*100).toFixed(1)}%"></i></div></div><div class="amt"><b>${fmt(o.s,"EUR")}</b><small class="${r<-0.004?"neg":""}">${o.b>0?(r<-0.004?"dépassé de "+fmt(-r,"EUR"):"sur "+fmt(o.b,"EUR")):"sans budget"}</small></div></div>`; }).join("")}</div>`); }},
   calendar:{name:"Calendrier des dépenses",desc:"un carré par jour, plus foncé quand tu dépenses plus",def:true,render(Y){
@@ -1832,7 +1841,7 @@ function closeSheet(){ stack=[]; document.getElementById("sheet").classList.remo
 function sheetHead(title,sub,extra){ return `<div class="grab"></div><div class="sh">${stack.length>1?`<button class="iconbtn" data-act="back" aria-label="Retour">${I.left}</button>`:""}<h3>${title}${sub?`<small>${sub}</small>`:""}</h3>${extra||""}<button class="iconbtn" data-act="close" aria-label="Fermer">${I.close}</button></div>`; }
 function renderSheet(){
   const s=topS(), el=document.getElementById("sheet"); if(!s) return;
-  const f={prep:sheetPrep,prevMonths:sheetPrevMonths,refundFix:sheetRefundFix,catPrev:sheetCatPrev,catAdd:sheetCatAdd,wizard:sheetWizard,income:sheetIncome,bulk:sheetBulk,account:sheetAccount,accounts:sheetAccounts,accEdit:sheetAccEdit,cats:sheetCats,catEdit:sheetCatEdit,merge:sheetMerge,mergeSub:sheetMergeSub,confirm:sheetConfirm,pin:sheetPin,mfa:sheetMfa,pass:sheetPass,expenses:sheetExpenses,chf:sheetChf,plans:sheetPlans,alerts:sheetAlerts,onboard:sheetOnboard,calendar:sheetCalendar,notif:sheetNotif,prev:sheetPrev,gauges:sheetGauges,display:sheetDisplay,look:sheetLook,accLook:sheetAccLook,recent:sheetRecent,members:sheetMembers,yearCfg:sheetYearCfg,yearPrev:sheetYearPrev,est:sheetEst,fixed:sheetFixed,transfers:sheetTransfers,occAct:sheetOccAct,varList:sheetVarList,catDetail:sheetCatDetail,people:sheetPeople,person:sheetPerson,journal:sheetJournal,security:sheetSecurity,yearSeries:sheetYearSeries,subEdit:sheetSubEdit,incomes:sheetIncomes}[s.type];
+  const f={gift:sheetGift,prep:sheetPrep,prevMonths:sheetPrevMonths,refundFix:sheetRefundFix,catPrev:sheetCatPrev,catAdd:sheetCatAdd,wizard:sheetWizard,income:sheetIncome,bulk:sheetBulk,account:sheetAccount,accounts:sheetAccounts,accEdit:sheetAccEdit,cats:sheetCats,catEdit:sheetCatEdit,merge:sheetMerge,mergeSub:sheetMergeSub,confirm:sheetConfirm,pin:sheetPin,mfa:sheetMfa,pass:sheetPass,expenses:sheetExpenses,chf:sheetChf,plans:sheetPlans,alerts:sheetAlerts,onboard:sheetOnboard,calendar:sheetCalendar,notif:sheetNotif,prev:sheetPrev,gauges:sheetGauges,display:sheetDisplay,look:sheetLook,accLook:sheetAccLook,recent:sheetRecent,members:sheetMembers,yearCfg:sheetYearCfg,yearPrev:sheetYearPrev,est:sheetEst,fixed:sheetFixed,transfers:sheetTransfers,occAct:sheetOccAct,varList:sheetVarList,catDetail:sheetCatDetail,people:sheetPeople,person:sheetPerson,journal:sheetJournal,security:sheetSecurity,yearSeries:sheetYearSeries,subEdit:sheetSubEdit,incomes:sheetIncomes}[s.type];
   el.classList.toggle("full",s.type==="prev"||s.type==="prep"); el.innerHTML=f(s); if(s.type==="plans"&&s.search&&s.q) filterPlans(s.q); updateLive();
 }
 function sheetConfirm(s){ return sheetHead(esc(s.title))+`<p>${esc(s.msg)}</p><div class="actions"><button class="btn danger block" data-act="confirmOk">${esc(s.ok)}</button><button class="btn block" data-act="back">Annuler</button></div>`; }
@@ -2188,8 +2197,11 @@ function sheetVarList(s){
   let h=sheetHead(s.special?"Dépenses spéciales":"Dépenses variables",`${monthName(s.ym)} ${s.ym.slice(0,4)} · touche une catégorie pour le détail`);
   const ADV=s.special?specItems(c,s.ym).advance.reduce((x,a)=>x+a.amount,0):0;
   h+=`<div class="sumgrid"><div><span>Dépensé</span><b>${fmt(A,"EUR")}</b></div><div><span>Budget</span><b>${fmt(P,"EUR")}</b></div><div><span>Reste</span><b class="${P-(A-ADV)<0?"neg":""}">${fmt(P-(A-ADV),"EUR")}</b></div>${ADV>0?`<div><span>Dont en avance</span><b>${fmt(ADV,"EUR")}</b></div>`:`<div><span>Budgets</span><b>${rows.length}</b></div>`}</div>`;
-  if(s.special){ const it=specItems(c,s.ym), ev=specEvRows(it,0), xm=it.xmas.map(o=>{ const r=r2(o.budget-o.spent); return `<div class="row"><div class="main"><div class="l">Noël ${esc(o.name)}</div><div class="m">dépensé ${fmt(o.spent,"EUR")} sur l'année · budget ${fmt(o.budget,"EUR")}</div>${o.gift?`<div class="m gift">🎁 ${esc(o.gift)}</div>`:""}</div><div class="amt"><b class="${r<0?"neg":""}">${r<0?"dépassé de "+fmt(-r,"EUR"):"reste "+fmt(r,"EUR")}</b></div></div>`; }).join("");
-    if(ev||xm) h+=`<h4>Ce mois-ci</h4><div class="card pad tile spec" style="display:block">${xm?`<div class="list">${xm}</div>`:""}${ev}</div><p class="note">Les cadeaux achetés avant le mois de l'événement comptent le mois où tu les paies, et le prévu de l'événement baisse d'autant.</p>`; }
+  if(s.special){ const it=specItems(c,s.ym), ev=specEvRows(it,0), xm=it.xmas.map(o=>{ const r=r2(o.budget-o.spent); return `<button class="row ${o.done?"gdone":""}" data-act="openGift" data-cid="${o.cid}" data-sid="${o.sid}" data-y="${o.y}"><div class="main"><div class="l">Noël ${esc(o.name)}${o.done?' <span class="chip ok">fait ✓</span>':""}</div><div class="m">dépensé ${fmt(o.spent,"EUR")}${o.budget>0?" · budget "+fmt(o.budget,"EUR"):""}</div><div class="m gift ${o.gift?"":"addg"}">${o.gift?"🎁 "+esc(o.gift):"+ noter le cadeau"}</div></div><div class="amt">${o.done?`<b class="pos">✓</b>`:o.budget>0?`<b class="${r<0?"neg":""}">${r<0?"dépassé de "+fmt(-r,"EUR"):"reste "+fmt(r,"EUR")}</b>`:""}</div></button>`; }).join("");
+    const nX=it.xmas.length, dX=it.xmas.filter(o=>o.done).length, idX=it.xmas.filter(o=>!o.done&&o.gift).length;
+    if(nX) h+=`<h4>Cadeaux de Noël</h4><div class="gsum"><div class="ok"><b>${dX}</b>faits</div><div class="id"><b>${idX}</b>idée notée</div><div class="tf"><b>${nX-dX-idX}</b>à trouver</div></div><div class="card list">${xm}</div>`;
+    if(ev) h+=`<h4>Anniversaires du mois</h4><div class="card pad tile spec" style="display:block">${ev}</div>`;
+    if(ev||xm) h+=`<p class="note">Les cadeaux achetés avant le mois de l'événement comptent le mois où tu les paies, et le prévu de l'événement baisse d'autant.</p>`; }
   h+=rows.length?`<div class="card list">${rows.map(v=>{ const cur=curOf(v.acc), adv=v.planned===0&&isGiftCat(catByName(v.cat)), pct=adv?0:v.planned>0?v.actual/v.planned:(v.actual>0?1.01:0), rest=v.planned-v.actual;
     return `<button class="row" data-act="openCatDetail" data-cat="${esc(v.cat)}"><span class="cdot" style="--c:${accColor(v.acc)}"></span><div class="main"><div class="l">${esc(v.cat)}${adv?' <span class="chip acc">en avance</span>':""}</div><div class="m">${esc(accName(v.acc))} · ${v.tx.length} opération${v.tx.length>1?"s":""}</div><div class="bar"><i class="${pct>1?"over":pct>.85?"near":""}" style="width:${Math.min(100,pct*100).toFixed(1)}%"></i></div></div><div class="amt"><b>${fmt(v.actual,cur)}</b><small class="${rest<0&&!adv?"neg":""}">${adv?"compté ce mois":rest<0?"dépassé de "+fmt(-rest,cur):"reste "+fmt(rest,cur)}</small></div></button>`; }).join("")}</div>`:`<p class="note">Rien de prévu ni de dépensé ce mois-ci.</p>`;
   h+=`<div class="actions"><button class="btn block" data-act="openPrev" data-tab="${s.special?"special":"variable"}">${s.special?"Prévoir les dépenses spéciales":"Prévoir les dépenses variables"}</button></div>`;
@@ -2219,6 +2231,20 @@ function subGauge(g,canOpen,open,simple){
   if(simple||!(g.p>0)){ pct=g.a/(simple||g.scale||Math.max(g.a,1)); col="var(--title)"; }
   const tag=canOpen?`button type="button" data-act="catSub" data-sub="${esc(g.id)}" aria-expanded="${open}"`:"div";
   return `<${tag} class="catbar sg ${canOpen?"open-able":""}"><b style="font-weight:700">${esc(g.name)}${canOpen?` <span class="mut">${open?"▾":"▸"}</span>`:""}</b><span>${fmt(g.a,"EUR")}${simple?"":` <span class="mut">/ ${g.p>0?fmt(g.p,"EUR"):g.inRest?"dans le reste":"pas de budget"}</span>`}</span><div class="bar"><i style="width:${Math.min(100,pct*100).toFixed(1)}%;background:${col}"></i></div></${canOpen?"button":"div"}>`; }
+function sheetGift(s){ const C=cfg.categories.find(c=>c.id===s.cid), x=C&&(C.subs||[]).find(z=>z.id===s.sid); if(!x) return sheetHead("Cadeau","introuvable");
+  const y=String(s.y), G=giftGet(x,y), xm=C.special==="christmas", done=!!G.done, d=s.d;
+  let h=sheetHead(`${xm?"Noël":"Anniversaire"} · ${esc(x.name)}`,`${y}${!xm&&isISO(x.birth)?` · le ${shortDate(y+x.birth.slice(4))} · ${ageOn(x.birth,y+x.birth.slice(4))} ans`:""}`);
+  const tx=[]; for(let m=1;m<=12;m++){ const k=`${y}-${pad(m)}`; (TX[k]?effTx(k):[]).forEach(t=>{ if(t.kind==="expense"&&t.cat===C.name&&t.sub===x.id) tx.push(t); }); }
+  const sp=tx.reduce((a,t)=>a+conv(t.amount,curOf(t.acc),cfg.planRate),0), b=+x.budget||0;
+  h+=`<div class="psum"><div><small>Budget</small><b>${b>0?fmt(b,"EUR"):"—"}</b></div><div><small>Dépensé</small><b>${fmt(sp,"EUR")}</b></div><div><small>Statut</small><b class="${done?"pos":""}">${done?"fait ✓":G.text?"idée notée":"à trouver"}</b></div></div>`;
+  if(done) h+=`<div class="card pad gdonecard"><b>🎁 ${esc(G.text||"Cadeau fait")}</b><small>Validé${G.at?" le "+shortDate(G.at):""} · ne bouge plus${b>0?` · budget calé sur ${fmt(sp,"EUR")}`:""}</small></div>`;
+  else h+=`<div class="form">${fld("Cadeau",inp("text","text",'placeholder="Ex. Lego Technic, un livre…" maxlength="200" autocomplete="off"'),"Une idée ou le cadeau choisi.")}${fld("Budget (€)",inp("budget","text",'inputmode="decimal" placeholder="0"'))}<button class="btn block" data-act="giftSave">Enregistrer</button></div>`;
+  h+=`<h4>Achats ${y}</h4>`+(tx.length?`<div class="card list">${tx.map(t=>`<button class="row" data-act="editTx" data-id="${t.id}"><div class="main"><div class="l">${esc(t.label||"Achat")}</div><div class="m">${shortDate(t.date)} · ${esc(accName(t.acc))}</div></div><div class="amt"><b>${fmt(t.amount,curOf(t.acc))}</b></div></button>`).join("")}</div>`:`<p class="note">Aucun achat saisi pour ${esc(x.name)} en ${y}.</p>`);
+  const hist=Object.keys(x.gifts||{}).filter(k=>k!==y&&(x.gifts[k].text)).sort().reverse();
+  if(hist.length) h+=`<h4>Les années précédentes</h4><div class="card pacc">${hist.map(k=>`<div><span>${k}</span><b style="font-weight:600">${esc(x.gifts[k].text)}${x.gifts[k].done?" ✓":""}</b></div>`).join("")}</div>`;
+  h+=`<div class="actions">${done?`<button class="btn block" data-act="giftDone" data-v="0">Rouvrir</button>`:`<button class="btn primary block" data-act="giftDone" data-v="1">Cadeau fait ✓</button>`}</div>`;
+  if(!done) h+=`<p class="note">« Cadeau fait » valide le cadeau pour ${y} : il ne bougera plus, et le budget se cale sur ce qui a été dépensé (plus de reste dans les prévisions).</p>`;
+  return h; }
 function giftDups(catName){ // doublons dans Anniversaires / Noël : même personne 2 fois, ou événement créé à la main en plus
   const C=catByName(catName); if(!isGiftCat(C)) return null; const by={}; (C.subs||[]).forEach(x=>{ (by[norm(x.name)]=by[norm(x.name)]||[]).push(x); });
   const subs=Object.values(by).filter(g=>g.length>1), vids=new Set(virtualPlans().filter(v=>v.cat===C.name).map(v=>v.sub));
@@ -2549,7 +2575,7 @@ function sheetCatEdit(s){
     if(c.special==="birthday"){ const nb=nextBirthday(x.birth); h+=`<div class="grid2">${fld("Date de naissance",`<input id="sb-${x.id}-b" type="date" data-bd="1" data-sub="${key}:birth" value="${esc(x.birth||"")}">`)}${fld("Budget cadeau (€)",`<input id="sb-${x.id}-u" inputmode="decimal" data-sub="${key}:budget" value="${esc(numStr(x.budget))}" placeholder="0">`)}</div><small class="mut">${nb?`${ageOn(x.birth,nb)} ans le ${longDate(nb)} · dépensé ${year} : ${fmt(spent(x.id,year),"EUR",0)}`:"Ajoute la date pour le rappel annuel et l'âge."}</small>`; }
     if(!c.special){ h+=`<div class="chips" style="margin-top:2px" data-dgbox="sub2:${c.id}:${x.id}">${(x.subs||[]).map(y=>`<span class="cat" data-dg="s2:${y.id}">${esc(y.name)}<button data-act="delSub2" data-cat="${c.id}" data-sub="${x.id}" data-id="${y.id}" aria-label="Supprimer ${esc(y.name)}">×</button></span>`).join("")}</div><div style="display:flex;gap:8px"><input id="ns2-${x.id}" placeholder="Ajouter une sous-sous-catégorie" aria-label="Nouvelle sous-sous-catégorie de ${esc(x.name)}"><button class="btn sm" data-act="addSub2" data-cat="${c.id}" data-id="${x.id}">Ajouter</button></div>`; }
     if(c.special==="christmas"){ const r=spent(x.id,year), b=+x.budget||0, pct=b>0?r/b:0; h+=`<div class="grid2">${fld("Budget (€)",`<input id="sb-${x.id}-u" inputmode="decimal" data-sub="${key}:budget" value="${esc(numStr(x.budget))}" placeholder="0">`)}<div class="fld"><span>Réel ${year}</span><div style="font-weight:800;font-size:18px;padding-top:8px" class="${r>b&&b>0?"neg":""}">${fmt(r,"EUR",0)}</div></div></div><div class="bar"><i class="${pct>1?"over":pct>.85?"near":""}" style="width:${Math.min(100,pct*100).toFixed(1)}%"></i></div>`; }
-    if(c.special) h+=`<label class="fld" style="margin-top:6px"><span>Cadeau prévu</span><input id="sb-${x.id}-g" data-sub="${key}:gift" value="${esc(x.gift||"")}" placeholder="Idée ou cadeau choisi" maxlength="200" autocomplete="off"></label>`;
+    if(c.special) h+=`<label class="fld" style="margin-top:6px"><span>Cadeau prévu</span><input id="sb-${x.id}-g" data-sub="${key}:gift" value="${esc(giftGet(x,CUR_YM.slice(0,4)).text||"")}" placeholder="Idée ou cadeau choisi" maxlength="200" autocomplete="off"></label>`;
     h+=`</div>`;
   });
   h+=`</div><h4>${c.special==="birthday"?"Ajouter un anniversaire":c.special==="christmas"?"Ajouter une personne":"Ajouter une sous-catégorie"}</h4><div class="form">`;
@@ -2812,6 +2838,11 @@ document.addEventListener("click",async e=>{
     case "openFixed": openSheet({type:"fixed",ym:ui.ym}); break;
     case "openTransfers": openSheet({type:"transfers",ym:ui.ym}); break;
     case "openVarList": openSheet({type:"varList",ym:ui.ym,special:false}); break;
+    case "openGift": { const C=cfg.categories.find(c=>c.id===a.dataset.cid), x=C&&C.subs.find(z=>z.id===a.dataset.sid); if(!x) break; const y=a.dataset.y||CUR_YM.slice(0,4); pushOrOpen({type:"gift",cid:C.id,sid:x.id,y,d:{text:giftGet(x,y).text||"",budget:x.budget?numStr(x.budget):""}}); break; }
+    case "giftSave": { const C=cfg.categories.find(c=>c.id===s.cid), x=C&&C.subs.find(z=>z.id===s.sid); if(!x) break; giftSet(x,s.y,{text:String(s.d.text||"").trim().slice(0,200)}); const bv=String(s.d.budget||"").trim()===""?0:num(s.d.budget); if(!isNaN(bv)&&bv>=0) x.budget=r2(bv); changed(["config"]); popSheet(); if(stack.length) renderSheet(); toast("Cadeau enregistré"); break; }
+    case "giftDone": { const C=cfg.categories.find(c=>c.id===s.cid), x=C&&C.subs.find(z=>z.id===s.sid); if(!x) break; const on=a.dataset.v==="1";
+      if(on&&String(s.d.text||"").trim()) giftSet(x,s.y,{text:String(s.d.text).trim().slice(0,200)});
+      giftSet(x,s.y,{done:on,at:on?TODAY:undefined}); changed(["config"]); renderSheet(); toast(on?`Cadeau de ${x.name} validé ✓`:"Cadeau rouvert"); break; }
     case "openSpecList": openSheet({type:"varList",ym:ui.ym,special:true}); break;
     case "openCatDetail": pushOrOpen({type:"catDetail",ym:s?s.ym:ui.ym,cat:a.dataset.cat}); break;
     case "openPeople": openSheet({type:"people",ym:ui.ym}); break;
@@ -2819,10 +2850,10 @@ document.addEventListener("click",async e=>{
     case "openJournal": openSheet({type:"journal",ym:ui.ym,d:{kind:"all",acc:"",per:""}}); break;
     case "accView": ui.accView=a.dataset.v; render(); break;
     case "accSub": pushSheet({type:"account",id:a.dataset.id,ym:s?s.ym:ui.ym,view:a.dataset.v}); break;
-    case "editSub": { const c=cfg.categories.find(x=>x.id===a.dataset.cat), x=c&&c.subs.find(y=>y.id===a.dataset.id); if(x) pushOrOpen({type:"subEdit",cat:c.id,id:x.id,d:{name:x.name,birth:x.birth||"",budget:numStr(x.budget),gift:x.gift||""}}); break; }
+    case "editSub": { const c=cfg.categories.find(x=>x.id===a.dataset.cat), x=c&&c.subs.find(y=>y.id===a.dataset.id); if(x) pushOrOpen({type:"subEdit",cat:c.id,id:x.id,d:{name:x.name,birth:x.birth||"",budget:numStr(x.budget),gift:giftGet(x,CUR_YM.slice(0,4)).text||""}}); break; }
     case "saveSubEdit": { const c=cfg.categories.find(x=>x.id===s.cat), x=c&&c.subs.find(y=>y.id===s.id); if(!x) break; const n=(s.d.name||"").trim(); if(!n){ s.err="Indique un prénom."; renderSheet(); break; }
       if(c.special==="birthday"&&!isISO(s.d.birth)){ s.err="Indique la date de naissance."; renderSheet(); break; } const b=String(s.d.budget||"").trim()===""?0:num(s.d.budget); if(isNaN(b)||b<0){ s.err="Budget invalide."; renderSheet(); break; }
-      x.name=n; x.gift=String(s.d.gift||"").trim().slice(0,200); if(c.special==="birthday") x.birth=s.d.birth; x.budget=r2(b); popSheet(); changed(["config"]); if(stack.length) renderSheet(); toast("Enregistré"); break; }
+      x.name=n; giftSet(x,CUR_YM.slice(0,4),{text:String(s.d.gift||"").trim().slice(0,200)}); if(c.special==="birthday") x.birth=s.d.birth; x.budget=r2(b); popSheet(); changed(["config"]); if(stack.length) renderSheet(); toast("Enregistré"); break; }
     case "delSubEdit": { const c=cfg.categories.find(x=>x.id===s.cat), x=c&&c.subs.find(y=>y.id===s.id); if(!x) break; askConfirm("Supprimer ?",`« ${x.name} » sera retiré. Les dépenses déjà saisies sont conservées.`,"Supprimer",()=>{ c.subs=c.subs.filter(y=>y.id!==x.id); stack.splice(-2,2); changed(["config"]); if(stack.length) renderSheet(); else closeSheet(); toast("Supprimé"); }); break; }
     case "catYear": openSheet({type:"yearSeries",y:ui.year,cat:a.dataset.cat}); break;
     case "personYear": openSheet({type:"yearSeries",y:ui.year,id:a.dataset.id}); break;
@@ -3087,7 +3118,7 @@ document.addEventListener("change",e=>{
     const [cid,sid,field]=t.dataset.sub.split(":"); const c=cfg.categories.find(x=>x.id===cid); const x=c&&c.subs.find(y=>y.id===sid); if(!x) return;
     if(field==="name"){ const v=t.value.trim(); if(!v){ t.value=x.name; return; } x.name=v; }
     else if(field==="birth"){ if(t.value&&!isISO(t.value)) return; x.birth=t.value; }
-    else if(field==="gift"){ x.gift=t.value.trim().slice(0,200); }
+    else if(field==="gift"){ giftSet(x,t.dataset.y||CUR_YM.slice(0,4),{text:t.value.trim().slice(0,200)}); }
     else if(field==="budget"){ const v=t.value.trim()===""?0:num(t.value); if(isNaN(v)||v<0){ toast("Budget invalide"); t.value=numStr(x.budget); return; } x.budget=r2(v); }
     changed(["config"]); renderSheet(); toast("Enregistré"); return;
   }
@@ -3441,7 +3472,7 @@ function sheetPrep(s){ const ym=s.ym, d=s.d, L=prepScreens(s); let i=L.findIndex
       const others=cfg.plans.filter(p=>p.kind==="expense"&&p.nature==="special"&&!p.virtual&&occurrences(p,m).length);
       h+=`<h4>${monthName(m).replace(/^./,x=>x.toUpperCase())} ${m.slice(0,4)}</h4>`;
       if(!items.length&&!others.length){ h+=`<p class="note">Rien de spécial.</p>`; return; }
-      h+=`<div class="card pad" style="padding-top:4px;padding-bottom:4px">${items.map(({C,x,when})=>`<div class="spe"><b>${esc(x.name)}</b><small>${esc(when)}</small><div class="grid2"><label class="fl"><span>Budget (€)</span><input inputmode="decimal" data-sub="${C.id}:${x.id}:budget" value="${esc(numStr(+x.budget||0))}"></label><label class="fl"><span>Cadeau prévu</span><input data-sub="${C.id}:${x.id}:gift" value="${esc(x.gift||"")}" placeholder="Idée de cadeau"></label></div></div>`).join("")}${others.map(p=>`<div class="spe"><b>${esc(p.label)}</b><small>${esc(p.cat)} · ${fmt(+p.amount||0,curOf(p.acc))}</small><button class="lnk" data-act="editPlan" data-id="${p.id}">Modifier</button></div>`).join("")}</div>`; }); }
+      h+=`<div class="card pad" style="padding-top:4px;padding-bottom:4px">${items.map(({C,x,when})=>{ const y=m.slice(0,4), G=giftGet(x,y); return `<div class="spe"><b>${esc(x.name)}${G.done?' <span class="chip ok">fait ✓</span>':""}</b><small>${esc(when)} · <button class="lnk" style="display:inline;padding:0" data-act="openGift" data-cid="${C.id}" data-sid="${x.id}" data-y="${y}">fiche cadeau</button></small>${G.done?`<small>🎁 ${esc(G.text||"Cadeau fait")}</small>`:`<div class="grid2"><label class="fl"><span>Budget (€)</span><input inputmode="decimal" data-sub="${C.id}:${x.id}:budget" value="${esc(numStr(+x.budget||0))}"></label><label class="fl"><span>Cadeau prévu</span><input data-sub="${C.id}:${x.id}:gift" data-y="${y}" value="${esc(G.text||"")}" placeholder="Idée de cadeau"></label></div>`}</div>`; }).join("")}${others.map(p=>`<div class="spe"><b>${esc(p.label)}</b><small>${esc(p.cat)} · ${fmt(+p.amount||0,curOf(p.acc))}</small><button class="lnk" data-act="editPlan" data-id="${p.id}">Modifier</button></div>`).join("")}</div>`; }); }
   else { const P=c.P, dep=P.fixed+P.variable+P.special+(P.fees||0), sav=P.income-dep;
     h+=`<div class="prepq">Tout est prêt ?<small>Résumé de ${monthName(ym)}</small></div><div class="psum"><div><small>Revenus</small><b>${fmt(P.income,"EUR")}</b></div><div><small>Dépenses</small><b>${fmt(dep,"EUR")}</b></div><div><small>Épargne</small><b class="${sav<0?"neg":""}">${fmt(sav,"EUR")}</b></div></div>`;
     h+=`<div class="card pacc">${cfg.accounts.map(a=>{ const v=endBalance(a.id,ym); return `<div><span><span class="cdot" style="--c:${a.color};margin-right:6px"></span>${esc(a.name)}</span><b class="${isFinite(v)&&v<-0.004?"neg":""}">${isFinite(v)?fmt(v,a.cur):"—"}</b></div>`; }).join("")}</div><p class="note">Solde prévu de chaque compte au ${lastDay(ym).slice(8)} ${monthName(ym)}.</p>`;
