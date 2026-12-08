@@ -15,8 +15,38 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@400;500;600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
+/* ===== Interface nouvelle (bêta) : Onyx néon ===== */
+:root[data-theme="onyx"]{--bg:#050505;--bgbase:#050505;--surface:#101010;--surface-2:#191919;--ink:#F4F4F4;--muted:#8C8C8C;--line:#222222;--on-bg:#FFFFFF;--on-bg-muted:#8C8C8C;--bg-line:#1A1A1A;
+  --title:#FFFFFF;--accent:#B7F34A;--accent-soft:rgba(183,243,74,.13);--on-accent:#050505;--ochre:#FFC857;--pos:#B7F34A;--pos-soft:rgba(183,243,74,.12);--neg:#FF5C5C;--neg-soft:rgba(255,92,92,.14);--warn:#FFC857;--warn-soft:rgba(255,200,87,.14);
+  --fx:#8B7CFF;--vx:#3DF2D0;--display:"Space Grotesk","Manrope",system-ui,sans-serif;--r:20px;--shadow:none;color-scheme:dark}
+[data-theme="onyx"] body{background:#050505}
+[data-theme="onyx"] header.top{background:rgba(5,5,5,.82);border-bottom-color:#161616}
+[data-theme="onyx"] .logo{background:#B7F34A;color:#050505;font-family:"Space Grotesk",sans-serif;font-style:normal;font-weight:700;border-radius:12px}
+[data-theme="onyx"] .card,[data-theme="onyx"] .tile,[data-theme="onyx"] .ytile,[data-theme="onyx"] .pgb,[data-theme="onyx"] .thb{background:#101010;border:1px solid #1F1F1F;box-shadow:none}
+[data-theme="onyx"] .sheet,[data-theme="onyx"] .pad-sheet{background:#0A0A0A;border-top:1px solid #222}
+[data-theme="onyx"] h1,[data-theme="onyx"] h2,[data-theme="onyx"] h3,[data-theme="onyx"] .sheet h2,[data-theme="onyx"] .prepq{font-family:"Space Grotesk",sans-serif;font-weight:600;letter-spacing:-.02em;font-style:normal}
+[data-theme="onyx"] h4{color:#6E6E6E;letter-spacing:.12em}
+[data-theme="onyx"] .btn.primary,[data-theme="onyx"] .fab{background:#B7F34A;color:#050505;border-color:#B7F34A}
+[data-theme="onyx"] .btn{background:#151515;border-color:#262626;color:#F4F4F4}
+[data-theme="onyx"] .btn.danger{background:rgba(255,92,92,.12);color:#FF5C5C;border-color:rgba(255,92,92,.35)}
+[data-theme="onyx"] input,[data-theme="onyx"] select,[data-theme="onyx"] textarea{background:#151515;border-color:#262626;color:#F4F4F4}
+[data-theme="onyx"] input::placeholder{color:#5E5E5E}
+[data-theme="onyx"] .seg{background:#151515;border-color:#222}[data-theme="onyx"] .seg button.on{background:#B7F34A;color:#050505}
+[data-theme="onyx"] .tabs{background:rgba(8,8,8,.92);border-top:1px solid #181818}
+[data-theme="onyx"] .tabs button.on,[data-theme="onyx"] .tabs .on{color:#B7F34A}
+[data-theme="onyx"] .acc.grand,[data-theme="onyx"] .arrowtot{background:#101010!important;border-color:#B7F34A!important}
+[data-theme="onyx"] .acc.grand .v{color:#B7F34A!important}
+[data-theme="onyx"] .bar,[data-theme="onyx"] .mini{background:#1C1C1C}
+[data-theme="onyx"] .chip{background:#1A1A1A;color:#CFCFCF;border-color:#2A2A2A}
+[data-theme="onyx"] .toast{background:#B7F34A;color:#050505}
+[data-theme="onyx"] .histbtn,[data-theme="onyx"] .iconbtn{background:#111;border-color:#222;color:#EDEDED}
+[data-theme="onyx"] .tile .v,[data-theme="onyx"] .psum b,[data-theme="onyx"] .sumgrid b{font-family:"Space Grotesk",sans-serif;letter-spacing:-.02em}
+[data-theme="onyx"] .bgfx{display:none}
+.btn>svg{width:18px;height:18px;vertical-align:-3px;margin-right:6px;flex:none}
+.ifsw{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}.ifsw button{border-radius:16px;padding:12px;text-align:left;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);display:flex;flex-direction:column;gap:6px}.ifsw button.on{border-color:var(--accent)}
+.ifsw .pv{height:46px;border-radius:10px;display:flex;align-items:flex-end;gap:4px;padding:6px}.ifsw .pv i{flex:1;border-radius:3px}.ifsw small{color:var(--muted);font-size:11.5px}
 /* Plan : ocre et indigo — papier crème, chiffres et titres en indigo (Spectral), actions en ocre. Une colonne mobile : saisie rapide en haut, comptes, résultat, puis détail. */
 :root{
   --bg:#1B2350; --surface:#FBF6EE; --surface-2:#EFE4D2; --ink:#1F2340; --muted:#77715F; --line:#E2D6C2;
@@ -673,7 +703,7 @@ input.picker{cursor:pointer;caret-color:transparent}
   <div class="logo" aria-hidden="true">mc</div>
   <div style="flex:1">
     <div class="app">Mes Comptes</div>
-    <div class="ver">v5.15 · <span class="dot" id="syncdot"></span><span id="synctxt">Chargement…</span></div>
+    <div class="ver">v6.0 · <span class="dot" id="syncdot"></span><span id="synctxt">Chargement…</span></div>
   </div>
   <button class="alertbtn" id="alertbtn" data-act="openAlerts" hidden aria-label="Points à vérifier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.3v.01"/></svg><span class="ab" id="alertn">0</span></button>
   <button class="histbtn prevbtn" data-act="openPrevSpace" aria-label="Prévisions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4.5V3h6v1.5"/><path d="M9 10h6M9 14h6M9 18h3"/></svg><i class="pdot" id="prevdot" hidden></i></button>
@@ -701,7 +731,7 @@ input.picker{cursor:pointer;caret-color:transparent}
 
 <script>
 "use strict";
-const VERSION = "5.15";
+const VERSION = "6.0";
 const LOCAL_ONLY=false, LOCAL_KEY="mcl.data";
 let PERSONS = [["famille","Famille"],["william","William"],["ingrid","Ingrid"],["leonard","Léonard"],["autre","Autre"]];
 const MEMBER_COLORS=["#C2603A","#C98F33","#6F8B4E","#4F6D8A","#8A4F6D","#3F8A86","#B85C8A","#5E7F3A"];
@@ -1382,8 +1412,9 @@ function bgSvg(id,bg,fg,acc){
 }
 function applyLook(){
   if(typeof cfg==="undefined"||!cfg) return;
-  const th=uiPref("theme","ocre"), bgId=bgPref(), root=document.documentElement;
+  const nu=uiPref("iface","classic")==="new", th=nu?"onyx":uiPref("theme","ocre"), bgId=nu?"uni":bgPref(), root=document.documentElement;
   if(th==="ocre") root.removeAttribute("data-theme"); else root.setAttribute("data-theme",th);
+  try{ document.querySelector('meta[name="theme-color"]').setAttribute("content",nu?"#050505":"#1B2350"); }catch(e){}
   let fx=document.getElementById("bgfx"); if(!fx){ fx=document.createElement("div"); fx.id="bgfx"; fx.setAttribute("aria-hidden","true"); document.body.prepend(fx); }
   const cs=getComputedStyle(root), bg=(cs.getPropertyValue("--bgbase")||cs.getPropertyValue("--bg")).trim()||"#1B2350", fg=cs.getPropertyValue("--on-bg").trim()||"#F4EBDD", acc=cs.getPropertyValue("--accent").trim()||"#A8661A";
   fx.className="bgfx bg-"+bgId; fx.innerHTML=""; fx.style.backgroundImage="";
@@ -1397,6 +1428,8 @@ addEventListener("scroll",()=>{ const m=document.querySelector("#bgfx .mt"); if(
 function sheetDisplay(){
   const th=(THEMES.find(t=>t[0]===uiPref("theme","ocre"))||THEMES[0])[1], bg=(BGS.find(b=>b[0]===bgPref())||BGS[0])[1], L=yLayout();
   let h=sheetHead("Affichage","L'apparence de l'appli et de ses onglets");
+  const nu=uiPref("iface","classic")==="new";
+  h+=`<h4>Interface</h4><div class="ifsw"><button class="${nu?"":"on"}" data-act="setIface" data-v="classic" aria-pressed="${!nu}"><span class="pv" style="background:#1B2350"><i style="height:60%;background:#FBF6EE"></i><i style="height:85%;background:#FBF6EE"></i><i style="height:40%;background:#A8661A"></i></span><b>Classique</b><small>ton thème actuel</small></button><button class="${nu?"on":""}" data-act="setIface" data-v="new" aria-pressed="${nu}"><span class="pv" style="background:#050505;border:1px solid #222"><i style="height:60%;background:#1A1A1A"></i><i style="height:85%;background:#B7F34A"></i><i style="height:40%;background:#3DF2D0"></i></span><b>Nouvelle · bêta</b><small>Onyx néon</small></button></div>${nu?`<p class="note" style="margin-top:-4px">Le thème et l'arrière-plan choisis plus bas reviennent dès que tu repasses en Classique.</p>`:""}`;
   const row=(act,t,m)=>`<button class="row" data-act="${act}"><div class="main"><div class="l">${t}</div><div class="m">${m}</div></div>${I.right.replace('<svg','<svg width="16" height="16" style="color:var(--muted);flex:none"')}</button>`;
   h+=`<div class="card list">${row("openLook","Thème et arrière-plan",esc(th)+" · "+esc(bg))}${row("openAccLook","Onglet Comptes",{cards:"Tuiles",arrow:"Maintenant → fin de mois",stack:"Cartes bancaires"}[uiPref("accView","cards")]+(uiPref("accRing",false)?" + répartition":""))}${row("openYearCfg","Onglet Année",`${L.tiles.filter(x=>x.on).length} tuiles · ${L.blocks.filter(x=>x.on).length} graphiques`)}</div>`;
   return h;
@@ -2864,6 +2897,7 @@ document.addEventListener("click",async e=>{
     case "delAdjust": askConfirm("Supprimer l'ajustement ?","Le solde du compte reviendra à ce qu'il était avant.","Supprimer",()=>{ const docs=new Set(); removeTx(a.dataset.id,docs); changed([...docs]); popSheet(); popSheet(); if(stack.length) renderSheet(); toast("Ajustement supprimé"); }); break;
     case "balOk": { s.balOk=s.balOk||{}; s.balOk[a.dataset.acc]=1; renderSheet(); break; }
     case "balFix": { const acc=a.dataset.acc, v=String(s.d["b:"+acc]??"").trim(); if(v===""){ toast("Tape le solde réel du compte"); break; } const g=makeAdjust(acc,num(v)); s.balOk=s.balOk||{}; s.balOk[acc]=1; s.d["b:"+acc]=""; renderSheet(); toast(g?`${accName(acc)} réajusté (${sfmt(g,curOf(acc))})`:`${accName(acc)} était juste ✓`); break; }
+    case "setIface": setUiPref("iface",a.dataset.v==="new"?"new":"classic"); renderSheet(); toast(a.dataset.v==="new"?"Nouvelle interface · Onyx néon":"Interface classique"); break;
     case "openGift": { const C=cfg.categories.find(c=>c.id===a.dataset.cid), x=C&&C.subs.find(z=>z.id===a.dataset.sid); if(!x) break; const y=a.dataset.y||CUR_YM.slice(0,4); pushOrOpen({type:"gift",cid:C.id,sid:x.id,y,d:{text:giftGet(x,y).text||"",budget:x.budget?numStr(x.budget):""}}); break; }
     case "giftSave": { const C=cfg.categories.find(c=>c.id===s.cid), x=C&&C.subs.find(z=>z.id===s.sid); if(!x) break; giftSet(x,s.y,{text:String(s.d.text||"").trim().slice(0,200)}); const bv=String(s.d.budget||"").trim()===""?0:num(s.d.budget); if(!isNaN(bv)&&bv>=0) x.budget=r2(bv); changed(["config"]); popSheet(); if(stack.length) renderSheet(); toast("Cadeau enregistré"); break; }
     case "giftDone": { const C=cfg.categories.find(c=>c.id===s.cid), x=C&&C.subs.find(z=>z.id===s.sid); if(!x) break; const on=a.dataset.v==="1";
