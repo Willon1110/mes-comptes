@@ -93,6 +93,13 @@
 .bil{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 8px}.bl{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:2px}.bl span{font-size:12px;color:var(--muted);font-weight:700}.bl b{font-family:var(--display);font-size:20px;font-weight:700}.bl small{font-size:11.5px;color:var(--muted)}
 .bilr{display:flex;flex-direction:column;align-items:center;gap:2px;padding:16px}.bilr span{font-size:12px;color:var(--muted);font-weight:700}.bilr b{font-family:var(--display);font-size:34px;font-weight:700;letter-spacing:-.02em}
 .bilp{margin-top:8px}.bilp div{display:flex;justify-content:space-between;align-items:baseline}.bilp span{font-size:13px;color:var(--muted);font-weight:700}.bilp b{font-size:16px;font-weight:800}.bilp small{display:block;margin-top:4px;font-weight:700;font-size:12.5px}
+.pat{padding:14px 16px;margin-bottom:12px}.pat .pl{font-size:10.5px;letter-spacing:.14em;color:var(--muted);font-weight:800}.pr{display:flex;justify-content:space-between;align-items:flex-end;gap:8px}.pr>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pv{font-family:var(--display);font-size:30px;font-weight:700;letter-spacing:-.02em}.pr small{font-size:12px;color:var(--muted)}.pr small .pos{color:var(--pos)}.pr small .neg{color:var(--neg)}
+.rep{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px;margin-top:12px}.rep i{display:block;height:100%;cursor:pointer}.repl{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px;font-size:11px;color:var(--muted)}.repl span{display:inline-flex;align-items:center;gap:4px}.repl i{width:7px;height:7px;border-radius:50%;display:inline-block}
+.acards{display:flex;flex-direction:column;gap:10px}.acard{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--ac);border-radius:18px;padding:12px 14px;color:var(--ink);text-align:left;font:inherit;width:100%}
+.acard.warn{border-color:var(--warn);border-left-color:var(--ac)}.acard.neg{border-color:var(--neg);border-left-color:var(--ac)}.acard .am{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.acard .an{font-size:12.5px;color:var(--muted);font-weight:700}.acard .an em{font-style:normal;color:var(--warn)}.acard.neg .an em{color:var(--neg)}
+.acard .av{font-family:var(--display);font-size:22px;font-weight:700;letter-spacing:-.02em}.acard small{font-size:11.5px;color:var(--muted)}.acard small .pos{color:var(--pos)}.acard small .neg{color:var(--neg)}.acard svg{flex:none}
+.accurve{padding:12px 10px 8px;margin-top:12px}.accurve svg{width:100%;height:90px}
 .wzk{margin:4px 0 10px}.natc{display:flex;gap:6px;margin:0 0 12px}.natc button{flex:1;border:1.5px solid var(--line);background:var(--surface);color:var(--muted);border-radius:12px;padding:8px 0;font:inherit;font-size:13px;font-weight:700}
 .natc button.on.v{border-color:var(--vx);color:var(--vx)}.natc button.on.f{border-color:var(--fx);color:var(--fx)}.natc button.on.s{border-color:var(--ochre);color:var(--ochre)}
 .othact{margin:18px 0 4px;border-top:1px solid var(--line);padding-top:12px}.othact small{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:800;margin-bottom:8px}.othact div{display:flex;flex-wrap:wrap;gap:6px}
@@ -773,7 +780,7 @@ input.picker{cursor:pointer;caret-color:transparent}
   <div class="logo" aria-hidden="true">mc</div>
   <div style="flex:1">
     <div class="app">Mes Comptes</div>
-    <div class="ver">v6.8 · <span class="dot" id="syncdot"></span><span id="synctxt">Chargement…</span></div>
+    <div class="ver">v6.9 · <span class="dot" id="syncdot"></span><span id="synctxt">Chargement…</span></div>
   </div>
   <button class="alertbtn" id="alertbtn" data-act="openAlerts" hidden aria-label="Points à vérifier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.3v.01"/></svg><span class="ab" id="alertn">0</span></button>
   <button class="histbtn prevbtn" data-act="openPrevSpace" aria-label="Prévisions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4.5V3h6v1.5"/><path d="M9 10h6M9 14h6M9 18h3"/></svg><i class="pdot" id="prevdot" hidden></i></button>
@@ -801,7 +808,7 @@ input.picker{cursor:pointer;caret-color:transparent}
 
 <script>
 "use strict";
-const VERSION = "6.8";
+const VERSION = "6.9";
 const LOCAL_ONLY=false, LOCAL_KEY="mcl.data";
 let PERSONS = [["famille","Famille"],["william","William"],["ingrid","Ingrid"],["leonard","Léonard"],["autre","Autre"]];
 const MEMBER_COLORS=["#C2603A","#C98F33","#6F8B4E","#4F6D8A","#8A4F6D","#3F8A86","#B85C8A","#5E7F3A"];
@@ -1426,7 +1433,33 @@ function accRing(vals,rate){
     <svg width="124" height="124" viewBox="0 0 120 120" role="img" aria-label="Répartition de ton argent entre tes comptes"><g transform="rotate(-90 60 60)" fill="none" stroke-width="18">${parts.map(p=>{ const l=p.v/t*C, el=`<circle cx="60" cy="60" r="45" stroke="${p.a.color}" stroke-dasharray="${l.toFixed(1)} ${C.toFixed(1)}" stroke-dashoffset="${(-off).toFixed(1)}"/>`; off+=l; return el; }).join("")}</g><text x="60" y="64" text-anchor="middle" font-family="Spectral,serif" font-size="13" fill="var(--title)">${fmt(t,"EUR",0)}</text></svg>
     <div style="flex:1;font-size:12.5px;line-height:1.85">${parts.sort((x,y)=>y.v-x.v).map(p=>`<div style="display:flex;justify-content:space-between;gap:6px"><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${p.a.color};margin-right:6px;vertical-align:-1px"></i>${esc(p.a.name)}</span><b>${Math.round(p.v/t*100)} %</b></div>`).join("")}</div></div></div></section>`;
 }
+const invAcc=(p,id)=>p.acc===id||p.from===id||p.to===id;
+function accProj(a){ const ym=CUR_YM, c=calcMonth(ym), nd=+lastDay(ym).slice(8), td=+TODAY.slice(8,10), real=[{d:0,v:endBalance(a.id,addMonths(ym,-1))}];
+  const step=Math.max(1,Math.ceil(td/6)); for(let d=step;d<td;d+=step) real.push({d,v:balanceAt(a.id,`${ym}-${pad(d)}`)}); const now=balanceAt(a.id,TODAY); real.push({d:td,v:now});
+  let run=now; const fut=[{d:td,v:now}]; c.pointRows.filter(r=>!r.done&&r.o.date>=TODAY&&invAcc(r.o.p,a.id)).sort((x,y)=>x.o.date<y.o.date?-1:1).forEach(r=>{ run+=flowFor(occAsTx(r.o),a.id); fut.push({d:+r.o.date.slice(8),v:run}); });
+  const end=endBalance(a.id,ym); fut.push({d:nd,v:isFinite(end)?end:run}); let mi=fut[0]; fut.forEach(x=>{ if(x.v<mi.v) mi=x; });
+  return {real,fut,now,end:fut[fut.length-1].v,min:mi.v,minDay:mi.d,nd}; }
+function spark(P,col,w,h){ const all=P.real.concat(P.fut), mn=Math.min(...all.map(x=>x.v)), mx=Math.max(...all.map(x=>x.v)), X=d=>2+d/P.nd*(w-4), Y=v=>h-3-(mx>mn?(v-mn)/(mx-mn):.5)*(h-6);
+  const ln=arr=>arr.map((x,i)=>(i?"L":"M")+X(x.d).toFixed(1)+" "+Y(x.v).toFixed(1)).join(" "), z=mn<0&&mx>0?`<line x1="0" x2="${w}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" stroke="var(--neg)" stroke-dasharray="2 3" opacity=".6"/>`:"";
+  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">${z}<path d="${ln(P.real)}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="${ln(P.fut)}" fill="none" stroke="${col}" stroke-width="2" stroke-dasharray="4 4" opacity=".7"/><circle cx="${X(P.real[P.real.length-1].d).toFixed(1)}" cy="${Y(P.now).toFixed(1)}" r="3" fill="${col}"/></svg>`; }
+function viewAccountsNew(){ const ym=CUR_YM, c=calcMonth(ym), rate=c.rP, A=cfg.accounts, cv=(v,a)=>conv(v||0,a.cur,rate);
+  const PJ={}; A.forEach(a=>PJ[a.id]=accProj(a));
+  const tot=A.reduce((x,a)=>x+cv(PJ[a.id].now,a),0), chf=A.filter(a=>a.cur==="CHF").reduce((x,a)=>x+PJ[a.id].now,0), start=A.reduce((x,a)=>x+cv(endBalance(a.id,addMonths(ym,-1)),a),0), end=A.reduce((x,a)=>x+cv(PJ[a.id].end,a),0);
+  const hist=[-5,-4,-3,-2,-1].map(k=>A.reduce((x,a)=>{ const b=endBalance(a.id,addMonths(ym,k)); return x+(isFinite(b)?cv(b,a):0); },0)).concat(tot), hm=Math.min(...hist), hx=Math.max(...hist);
+  const hs=`<svg viewBox="0 0 92 40" width="92" height="40" aria-hidden="true"><path d="${hist.map((v,i)=>(i?"L":"M")+(2+i*17.6).toFixed(1)+" "+(36-(hx>hm?(v-hm)/(hx-hm):.5)*30).toFixed(1)).join(" ")}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="90" cy="${(36-(hx>hm?(tot-hm)/(hx-hm):.5)*30).toFixed(1)}" r="3.5" fill="var(--accent)"/></svg>`;
+  const pos=A.map(a=>({a,v:Math.max(0,cv(PJ[a.id].now,a))})).filter(o=>o.v>0.5), ps=pos.reduce((x,o)=>x+o.v,0)||1, dm=tot-start, de=end-tot;
+  let h=periodBar(`${monthName(ym)} ${ym.slice(0,4)}`,"Aujourd'hui","prevM","nextM");
+  h+=`<div class="card pat"><span class="pl">PATRIMOINE</span><div class="pr"><div><b class="pv">${fmt(tot,"EUR")}</b><small>${chf?`dont ${fmt(chf,"CHF")} · `:""}<span class="${dm<0?"neg":"pos"}">${dm>=0?"+":""}${fmt(dm,"EUR")} ce mois</span></small><small>fin de mois prévue : ${fmt(end,"EUR")} <span class="${de<0?"neg":"pos"}">(${de>=0?"+":""}${fmt(de,"EUR")})</span></small></div>${hs}</div>
+    <div class="rep">${pos.map(o=>`<i data-act="openAcc" data-id="${o.a.id}" style="width:${(o.v/ps*100).toFixed(1)}%;background:${o.a.color}" title="${esc(o.a.name)}"></i>`).join("")}</div><div class="repl">${pos.map(o=>`<span><i style="background:${o.a.color}"></i>${esc(o.a.name)} ${Math.round(o.v/ps*100)}%</span>`).join("")}</div></div>`;
+  h+=`<div class="acards" data-dgbox="acc">${A.map(a=>{ const P=PJ[a.id], d=P.end-P.now, warn=P.min<0?"neg":P.min<100&&P.min<P.now?"warn":"";
+    return `<button class="acard ${warn}" style="--ac:${a.color}" data-act="openAcc" data-id="${a.id}" data-dg="a:${a.id}"><div class="am"><span class="an">${esc(a.name)}${warn?` <em>· ${P.min<0?"sous zéro":"bas"} le ${P.minDay}</em>`:""}</span><b class="av ${P.now<0?"neg":""}">${fmt(P.now,a.cur)}</b><small>fin de mois <span class="${warn==="neg"?"neg":d<-0.5?"":"pos"}">${d>=0.5?"↗":d<=-0.5?"↘":"→"} ${fmt(P.end,a.cur)}${Math.abs(d)>=0.5?` (${d>0?"+":""}${fmt(d,a.cur)})`:""}</span></small></div>${spark(P,a.color,84,40)}</button>`; }).join("")}</div>`;
+  let mv=c.pointRows.filter(r=>!r.done&&r.o.p.kind==="transfer"&&r.o.date>=TODAY).sort((x,y)=>x.o.date<y.o.date?-1:1);
+  if(mv.length<3){ const n=calcMonth(addMonths(ym,1)); mv=mv.concat(n.pointRows.filter(r=>r.o.p.kind==="transfer").sort((x,y)=>x.o.date<y.o.date?-1:1).slice(0,3-mv.length)); }
+  if(mv.length) h+=`<h4 class="hsec">Mouvements à venir</h4><div class="stories">${mv.map(r=>`<button class="story" data-act="openTransfers"><small>${r.o.date.slice(0,7)===ym?"le "+(+r.o.date.slice(8)):shortDate(r.o.date)}</small><b>${esc(accName(r.o.p.from))} → ${esc(accName(r.o.p.to))}</b><small style="color:${accColor(r.o.p.to)};font-weight:800">${fmt(r.planned,r.cur)}</small></button>`).join("")}</div>`;
+  h+=`<p class="note">Touche un compte pour sa fiche. Appui long pour le déplacer.</p>`;
+  return h; }
 function viewAccounts(){
+  if(NEWUI()&&ui.ym===CUR_YM){ try{ return viewAccountsNew(); }catch(e){ console.error(e); } }
   const ym=ui.ym, c=calcMonth(ym), [y]=ym.split("-"), rate=c.hasRate?c.rA:c.rP, mode=uiPref("accView","cards"), ring=uiPref("accRing",false);
   const cur=ym===CUR_YM, startOf=a=>cur?balanceAt(a.id,TODAY):endBalance(a.id,addMonths(ym,-1)), endOf=a=>endBalance(a.id,ym);
   const note=`<p class="note">Touche un compte pour voir ses opérations du mois et les écarts entre prévu et réel. Appui long pour le déplacer.</p>`;
@@ -2748,6 +2781,10 @@ function sheetAccount(s){
   h+=`<div class="sumgrid"><div><span>Début de mois</span><b>${isNaN(start)?"—":fmt(start,cur,0)}</b></div><div><span>${ym<CUR_YM?"Fin de mois":"Fin de mois prévue"}</span><b>${isNaN(end)?"—":fmt(end,cur,0)}</b></div>
     <div><span>Prévu ce mois</span><b class="${cls(P)}">${sfmt(P,cur,0)}</b></div><div><span>Réel${ym===CUR_YM?" à ce jour":""}</span><b class="${cls(A)}">${sfmt(A,cur,0)}</b></div>
     ${now!=null?`<div><span>Solde actuel</span><b>${fmt(now,cur,0)}</b></div>`:""}<div><span>Écart réel − prévu</span><b class="${cls(A-P)}">${sfmt(A-P,cur,0)}</b></div></div>`;
+  if(NEWUI()&&ym===CUR_YM){ const PJ=accProj(a); h+=`<div class="card pad accurve">${spark(PJ,a.color,300,90)}<div class="ycm"><span>1er</span><span>aujourd'hui</span><span>${PJ.nd}</span></div>${PJ.min<PJ.now?`<p class="note ${PJ.min<0?"neg":""}" style="margin:6px 0 0">Point le plus bas prévu : ${fmt(PJ.min,cur)} le ${PJ.minDay}</p>`:""}</div>`;
+    const nx=pr.filter(r=>!r.done).sort((x,y)=>x.o.date<y.o.date?-1:1).slice(0,5);
+    if(nx.length) h+=`<h4>Prochaines échéances</h4><div class="card pacc">${nx.map(r=>{ const f=flowFor(occAsTx(r.o),a.id); return `<div><span>${esc(r.o.label||r.o.p.label)}<small style="display:block;color:var(--muted);font-size:11.5px">${shortDate(r.o.date)}${r.late?" · en retard":""}</small></span><b class="${f<0?"":"pos"}">${sfmt(f,cur)}</b></div>`; }).join("")}</div>`;
+    const lo=mv.slice().sort((x,y)=>x.date<y.date?1:-1).slice(0,5); if(lo.length) h+=`<h4>Dernières opérations</h4><div class="card list">${lo.map(t=>txRow(t,a.id)).join("")}</div>`; }
   const late=pr.filter(r=>r.late).length, todo=pr.filter(r=>!r.done).length;
   h+=`<div class="pgrid" style="margin-top:14px"><button class="pgb" data-act="accSub" data-v="plan" data-id="${a.id}"><span class="ic" style="color:var(--title)">${I.fixed}</span><b>Prévu ce mois</b><small>${pr.length+vr.length} ligne${pr.length+vr.length>1?"s":""}${todo?` · ${todo} à confirmer`:""}</small>${late?`<small class="neg" style="font-weight:700">${late} en retard</small>`:""}</button><button class="pgb" data-act="accSub" data-v="real" data-id="${a.id}"><span class="ic" style="color:var(--accent)">${I.list}</span><b>Opérations du mois</b><small>${mv.length} opération${mv.length>1?"s":""}</small></button></div>`;
   h+=`<div class="actions"><button class="btn primary block" data-act="openAdjust" data-acc="${a.id}">Réajuster le solde</button><button class="btn block" data-act="editAccount" data-id="${a.id}">Modifier le compte</button></div>`;
