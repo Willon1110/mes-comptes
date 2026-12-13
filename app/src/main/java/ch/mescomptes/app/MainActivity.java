@@ -48,6 +48,7 @@ public class MainActivity extends Activity {
         web = new WebView(this);
         web.setBackgroundColor(Color.parseColor("#1B2350"));
         setContentView(web);
+        try { android.content.SharedPreferences bp = getSharedPreferences("bars", MODE_PRIVATE); applyBars(bp.getString("top", null), bp.getString("bottom", null)); } catch (Throwable ignored) { }
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -121,6 +122,24 @@ public class MainActivity extends Activity {
     public void onConfigurationChanged(android.content.res.Configuration c) {
         // Multitâche, écran partagé, rotation : on garde la page telle quelle (pas de rechargement).
         try { super.onConfigurationChanged(c); } catch (Throwable ignored) { }
+    }
+
+    private static boolean isLight(int c) { double l = (0.299 * Color.red(c) + 0.587 * Color.green(c) + 0.114 * Color.blue(c)) / 255.0; return l > 0.6; }
+
+    private void applyBars(String top, String bottom) {
+        if (top == null || bottom == null || isFinishing()) return;
+        try {
+            int t = Color.parseColor(top), b = Color.parseColor(bottom);
+            android.view.Window w = getWindow();
+            w.clearFlags(android.view.WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS);
+            w.addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+            w.setStatusBarColor(t);
+            w.setNavigationBarColor(b);
+            View d = w.getDecorView(); int f = d.getSystemUiVisibility();
+            if (Build.VERSION.SDK_INT >= 23) f = isLight(t) ? (f | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR) : (f & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+            if (Build.VERSION.SDK_INT >= 26) f = isLight(b) ? (f | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR) : (f & ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+            d.setSystemUiVisibility(f);
+        } catch (Throwable ignored) { }
     }
 
     @Override
@@ -275,6 +294,11 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void ready() { ready = true; crashes = 0; }
+        @JavascriptInterface
+        public void setBars(final String top, final String bottom) {
+            try { getSharedPreferences("bars", MODE_PRIVATE).edit().putString("top", top).putString("bottom", bottom).apply(); } catch (Throwable ignored) { }
+            runOnUiThread(() -> applyBars(top, bottom));
+        }
         @JavascriptInterface
         public void reset() { runOnUiThread(() -> { if (!dead()) resetApp(); }); }
 
