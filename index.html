@@ -791,7 +791,7 @@ input.picker{cursor:pointer;caret-color:transparent}
   <div class="logo" aria-hidden="true">mc</div>
   <div style="flex:1">
     <div class="app">Mes Comptes</div>
-    <div class="ver">v6.11 · <span class="dot" id="syncdot"></span><span id="synctxt">Chargement…</span></div>
+    <div class="ver">v6.12 · <span class="dot" id="syncdot"></span><span id="synctxt">Chargement…</span></div>
   </div>
   <button class="alertbtn" id="alertbtn" data-act="openAlerts" hidden aria-label="Points à vérifier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.3v.01"/></svg><span class="ab" id="alertn">0</span></button>
   <button class="histbtn prevbtn" data-act="openPrevSpace" aria-label="Prévisions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4.5V3h6v1.5"/><path d="M9 10h6M9 14h6M9 18h3"/></svg><i class="pdot" id="prevdot" hidden></i></button>
@@ -819,7 +819,7 @@ input.picker{cursor:pointer;caret-color:transparent}
 
 <script>
 "use strict";
-const VERSION = "6.11";
+const VERSION = "6.12";
 const LOCAL_ONLY=false, LOCAL_KEY="mcl.data";
 let PERSONS = [["famille","Famille"],["william","William"],["ingrid","Ingrid"],["leonard","Léonard"],["autre","Autre"]];
 const MEMBER_COLORS=["#C2603A","#C98F33","#6F8B4E","#4F6D8A","#8A4F6D","#3F8A86","#B85C8A","#5E7F3A"];
@@ -1525,12 +1525,19 @@ function bgSvg(id,bg,fg,acc){
   }
   return "";
 }
+function syncBars(){ if(!(window.AndroidBridge&&AndroidBridge.setBars)) return;
+  const parse=x=>{ const m=String(x||"").match(/rgba?\(([^)]+)\)/); if(!m) return null; const v=m[1].split(",").map(Number); return {r:v[0],g:v[1],b:v[2],a:v.length>3?v[3]:1}; };
+  const hex=o=>"#"+[o.r,o.g,o.b].map(v=>Math.round(v).toString(16).padStart(2,"0")).join("");
+  const base=parse(getComputedStyle(document.body).backgroundColor)||{r:5,g:5,b:5,a:1}, over=(el,fb)=>{ const c=el?parse(getComputedStyle(el).backgroundColor):null; if(!c||c.a===0) return fb; const a=c.a; return hex({r:c.r*a+base.r*(1-a),g:c.g*a+base.g*(1-a),b:c.b*a+base.b*(1-a)}); };
+  const top=over(document.querySelector("header.top"),hex(base)), bot=over(document.querySelector(".tabs"),hex(base));
+  if(syncBars.last===top+bot) return; syncBars.last=top+bot; try{ AndroidBridge.setBars(top,bot); }catch(e){} }
 function applyLook(){
   if(typeof cfg==="undefined"||!cfg) return;
   const nu=uiPref("iface","classic")==="new"; try{ localStorage.setItem("mc.iface",nu?"new":"classic"); }catch(e){}
   const th=nu?"onyx":uiPref("theme","ocre"), bgId=nu?"uni":bgPref(), root=document.documentElement;
   if(th==="ocre") root.removeAttribute("data-theme"); else root.setAttribute("data-theme",th);
   try{ document.querySelector('meta[name="theme-color"]').setAttribute("content",nu?"#050505":"#1B2350"); }catch(e){}
+  requestAnimationFrame(syncBars);
   let fx=document.getElementById("bgfx"); if(!fx){ fx=document.createElement("div"); fx.id="bgfx"; fx.setAttribute("aria-hidden","true"); document.body.prepend(fx); }
   const cs=getComputedStyle(root), bg=(cs.getPropertyValue("--bgbase")||cs.getPropertyValue("--bg")).trim()||"#1B2350", fg=cs.getPropertyValue("--on-bg").trim()||"#F4EBDD", acc=cs.getPropertyValue("--accent").trim()||"#A8661A";
   fx.className="bgfx bg-"+bgId; fx.innerHTML=""; fx.style.backgroundImage="";
