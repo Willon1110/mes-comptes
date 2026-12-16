@@ -823,7 +823,7 @@ input.picker{cursor:pointer;caret-color:transparent}
   <div class="logo" aria-hidden="true">mc</div>
   <div style="flex:1">
     <div class="app">Mes Comptes</div>
-    <div class="ver">v6.15 · <span class="dot" id="syncdot"></span><span id="synctxt">Chargement…</span></div>
+    <div class="ver">v6.16 · <span class="dot" id="syncdot"></span><span id="synctxt">Chargement…</span></div>
   </div>
   <button class="alertbtn" id="alertbtn" data-act="openAlerts" hidden aria-label="Points à vérifier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.3v.01"/></svg><span class="ab" id="alertn">0</span></button>
   <button class="histbtn prevbtn" data-act="openPrevSpace" aria-label="Prévisions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4.5V3h6v1.5"/><path d="M9 10h6M9 14h6M9 18h3"/></svg><i class="pdot" id="prevdot" hidden></i></button>
@@ -851,7 +851,7 @@ input.picker{cursor:pointer;caret-color:transparent}
 
 <script>
 "use strict";
-const VERSION = "6.15";
+const VERSION = "6.16";
 const LOCAL_ONLY=false, LOCAL_KEY="mcl.data";
 let PERSONS = [["famille","Famille"],["william","William"],["ingrid","Ingrid"],["leonard","Léonard"],["autre","Autre"]];
 const MEMBER_COLORS=["#C2603A","#C98F33","#6F8B4E","#4F6D8A","#8A4F6D","#3F8A86","#B85C8A","#5E7F3A"];
@@ -1688,7 +1688,7 @@ function homeHero(c,ym,main){
   const nx=addMonths(CUR_YM,1); if(cur&&+TODAY.slice(8,10)>=25&&!isPrepared(nx)) cards.push(`<button class="story st-acc" data-act="openPrep" data-ym="${nx}"><span class="sti">${I.spark||"✦"}</span><b>Prépare ${monthName(nx)}</b><small>en quelques minutes</small></button>`);
   if(cur||ym>CUR_YM){ c.pointRows.filter(r=>!r.done&&r.o.p.kind!=="transfer"&&r.o.date>=(cur?TODAY:ym+"-01")).sort((x,y)=>x.o.date<y.o.date?-1:1).slice(0,3).forEach(r=>{ const inc=r.o.p.kind==="income";
     cards.push(`<button class="story ${inc?"st-pos":"st-fx"}" data-act="${inc?"openIncomes":"openFixed"}"><span class="sti">${inc?"↓":I.cal}</span><b>${esc(r.o.label||r.o.p.label)}</b><small>${cur?whenTxt(r.o.date):shortDate(r.o.date)} · ${inc?"+":""}${fmt(r.planned,r.cur)}</small></button>`); }); }
-  const it=specItems(c,ym); it.events.forEach(e=>cards.push(`<button class="story st-sp" data-act="openGift" data-cid="${e.cid}" data-sid="${e.sid}" data-y="${e.y}"><span class="sti">🎁</span><b>${esc(e.name)}${e.done?" ✓":""}</b><small>${cur?whenTxt(e.date):shortDate(e.date)}${e.gift?" · "+esc(e.gift):""}</small></button>`));
+  const it=specItems(c,ym); it.events.forEach(e=>cards.push(`<button class="story st-sp" data-act="openGift" data-cid="${e.cid}" data-sid="${e.sid}" data-y="${e.y}"><span class="sti">🎁</span><b>${esc(e.name)}${e.done?" ✓":""}</b><small>${e.moved?"décalé en "+monthName(e.moved,"short"):cur?whenTxt(e.date):shortDate(e.date)}${e.gift?" · "+esc(e.gift):""}</small></button>`));
   if(it.xmas.length){ const d=it.xmas.filter(o=>o.done).length; cards.push(`<button class="story st-sp" data-act="openSpecList"><span class="sti">🎄</span><b>Cadeaux de Noël</b><small>${d} sur ${it.xmas.length} faits</small></button>`); }
   if(cards.length) h+=`<div class="stories" role="list">${cards.join("")}</div>`;
   // bulles
@@ -1837,12 +1837,14 @@ function specItems(c,ym){
   cfg.categories.forEach(cat=>{
     if(cat.special==="birthday") cat.subs.forEach(x=>{ if(!isISO(x.birth)||+x.birth.slice(5,7)!==m||x.birth.slice(0,4)>y) return;
       const day=Math.min(+x.birth.slice(8),daysIn(+y,m)), date=`${ym}-${pad(day)}`, b=+x.budget||0;
-      out.events.push({kind:"birthday",date,day,name:x.name,gift:giftGet(x,y).text||"",done:giftDone(x,y),cid:cat.id,sid:x.id,y,age:ageOn(x.birth,date),budget:b,spent:specSpentRange(cat.name,x.id,y,1,m)}); });
-    if(cat.special==="christmas"&&m===12) cat.subs.forEach(x=>{ const b=+x.budget||0, sp=specSpentRange(cat.name,x.id,y,1,12); out.xmas.push({name:x.name,gift:giftGet(x,y).text||"",done:giftDone(x,y),cid:cat.id,sid:x.id,y,budget:b,spent:sp}); });
+      out.events.push({kind:"birthday",date,day,name:x.name,gift:giftGet(x,y).text||"",done:giftDone(x,y),cid:cat.id,sid:x.id,y,age:ageOn(x.birth,date),budget:b,spent:specSpentRange(cat.name,x.id,y,1,m),moved:mvOf("bd-"+x.id,ym)}); });
+    if(cat.special==="birthday") cat.subs.forEach(x=>{ if(!isISO(x.birth)) return; mvInto("bd-"+x.id,ym).forEach(o=>{ const oy=o.slice(0,4), om=+o.slice(5), day=Math.min(+x.birth.slice(8),daysIn(+y,m)), date=`${ym}-${pad(day)}`, b=+x.budget||0;
+      out.events.push({kind:"birthday",date,day,name:x.name,gift:giftGet(x,oy).text||"",done:giftDone(x,oy),cid:cat.id,sid:x.id,y:oy,age:ageOn(x.birth,`${o}-${pad(Math.min(+x.birth.slice(8),daysIn(+oy,om)))}`),budget:b,spent:specSpentRange(cat.name,x.id,oy,1,12),movedFrom:o}); }); });
+    if(cat.special==="christmas"&&m===12) cat.subs.forEach(x=>{ const b=+x.budget||0, sp=specSpentRange(cat.name,x.id,y,1,12); out.xmas.push({name:x.name,gift:giftGet(x,y).text||"",done:giftDone(x,y),cid:cat.id,sid:x.id,y,budget:b,spent:sp,moved:mvOf("xm-"+x.id,ym)}); });
   });
   out.events.sort((a,b)=>a.day-b.day);
   const adv={}; c.tx.forEach(t=>{ if(t.kind!=="expense") return; const cat=catByName(t.cat); if(!isGiftCat(cat)) return;
-    const x=cat.subs.find(z=>z.id===t.sub), evM=cat.special==="christmas"?12:(x&&isISO(x.birth)?+x.birth.slice(5,7):0); if(evM===m) return;
+    const x=cat.subs.find(z=>z.id===t.sub), evM=cat.special==="christmas"?12:(x&&isISO(x.birth)?+x.birth.slice(5,7):0); if(evM===m||(x&&mvInto((cat.special==="christmas"?"xm-":"bd-")+x.id,ym).length)) return;
     const k=t.cat+"|"+(t.sub||""), o=adv[k]=adv[k]||{label:(cat.special==="christmas"?"Noël":"Anniv.")+(x?" "+x.name:""),amount:0,xmas:cat.special==="christmas"}; o.amount+=conv(t.amount,curOf(t.acc),c.rA); });
   out.advance=Object.values(adv);
   c.varRows.forEach(v=>{ const cat=catByName(v.cat); if(isSpecialCat(cat)&&!isGiftCat(cat)) out.others.push({label:v.cat,planned:conv(v.planned,curOf(v.acc),c.rP),actual:conv(v.actual,curOf(v.acc),c.rA)}); });
@@ -1853,9 +1855,9 @@ function whenTxt(iso){ const n=daysTo(iso); return n>1?"J-"+n:n===1?"demain":n==
 function specEvRows(it,max){
   const mon=s=>new Intl.DateTimeFormat("fr-FR",{month:"short",timeZone:"UTC"}).format(Date.UTC(2000,s-1,1)).replace(".","");
   const rows=[];
-  it.events.forEach(e=>{ const rest=r2(e.budget-e.spent); const st=e.done?`<span class="ok">cadeau fait ✓</span>`:e.budget>0?(rest>0.004?`<span class="wn">reste ${fmt(rest,"EUR")}</span>`:`<span class="ok">budget atteint</span>`):`<span>sans budget</span>`;
+  it.events.forEach(e=>{ const rest=r2(e.budget-e.spent); const st=e.moved&&!e.done?`<span>📅 fête décalée en ${monthName(e.moved)} ${e.moved.slice(0,4)}</span>`:e.done?`<span class="ok">cadeau fait ✓</span>`:e.budget>0?(rest>0.004?`<span class="wn">reste ${fmt(rest,"EUR")}</span>`:`<span class="ok">budget atteint</span>`):`<span>sans budget</span>`;
     const g=!max?(e.gift?`<small class="gift">🎁 ${esc(e.gift)}</small>`:`<small class="gift addg">+ noter le cadeau</small>`):"";
-    rows.push(`<div class="ev ${e.done?"done":""}" ${!max?`data-act="openGift" data-cid="${e.cid}" data-sid="${e.sid}" data-y="${e.y}" role="button" tabindex="0"`:""}><span class="dt"><b>${e.day}</b>${mon(+e.date.slice(5,7))}</span><span class="evm"><span class="n">${esc(e.name)}${e.age!=null?` · ${e.age} ans`:""}</span><small>${st} · ${whenTxt(e.date)}</small>${g}</span></div>`); });
+    rows.push(`<div class="ev ${e.done?"done":""}" ${!max?`data-act="openGift" data-cid="${e.cid}" data-sid="${e.sid}" data-y="${e.y}" role="button" tabindex="0"`:""}><span class="dt"><b>${e.day}</b>${mon(+e.date.slice(5,7))}</span><span class="evm"><span class="n">${esc(e.name)}${e.age!=null?` · ${e.age} ans`:""}</span><small>${st}${e.moved&&!e.done?"":" · "+whenTxt(e.date)}${e.movedFrom?` · décalé de ${monthName(e.movedFrom,"short")} ${e.movedFrom.slice(0,4)}`:""}</small>${g}</span></div>`); });
   it.others.forEach(o=>rows.push(`<div class="ev"><span class="dt ic">${I.spark}</span><span class="evm"><span class="n">${esc(o.label)}</span><small>${fmt(o.actual,"EUR")} / ${fmt(o.planned,"EUR")}</small></span></div>`));
   if(max&&it.advance.length>1){ const t=it.advance.reduce((x,a)=>x+a.amount,0); rows.push(`<div class="ev"><span class="dt ic">${I.tag}</span><span class="evm"><span class="n">Cadeaux en avance</span><small>${fmt(t,"EUR")} ce mois-ci</small></span></div>`); }
   else it.advance.forEach(a=>rows.push(`<div class="ev"><span class="dt ic">${I.tag}</span><span class="evm"><span class="n">${esc(a.label)}</span><small>en avance · ${fmt(a.amount,"EUR")}</small></span></div>`));
@@ -1873,7 +1875,7 @@ function specTile(c,ym,sa,sp){
     const B=it.xmas.reduce((x,o)=>x+o.budget,0), S=it.xmas.reduce((x,o)=>x+o.spent,0), xd=ym+"-25", n=daysTo(xd);
     const head=n>1?"Noël · J-"+n:n===1?"Noël · demain":n===0?"Joyeux Noël":"Noël";
     const ppl=it.xmas.slice(0,it.events.length?2:3).map(o=>{ const r=r2(o.budget-o.spent); return `<div class="xp"><span>${esc(o.name)}</span><em>${r>0.004?"reste "+fmt(r,"EUR"):o.budget>0?"complet":fmt(o.spent,"EUR")}</em></div>`; }).join("");
-    const bd=it.events.slice(0,1).map(e=>`<div class="xp"><span>Anniv. ${esc(e.name)} · ${e.day}</span><em>${e.budget>0?"reste "+fmt(Math.max(0,r2(e.budget-e.spent)),"EUR"):""}</em></div>`).join("");
+    const bd=it.events.filter(e=>!e.moved).slice(0,1).map(e=>`<div class="xp"><span>Anniv. ${esc(e.name)} · ${e.day}</span><em>${e.budget>0?"reste "+fmt(Math.max(0,r2(e.budget-e.spent)),"EUR"):""}</em></div>`).join("");
     return `<button class="card tile tall b-sp xmas" data-act="openSpecList">${SVG_CANE}<span class="tt">${SVG_HAT}${head}</span><small>${fmt(S,"EUR")} sur ${fmt(B,"EUR")}</small><span class="mini"><i data-w="${B>0?Math.min(100,S/B*100).toFixed(1):0}" style="background:#E2B262"></i></span>${ppl}${bd}<small class="xf">prévu ce mois<b>${fmt(sp,"EUR")}</b></small></button>`;
   }
   const evs=specEvRows(it,3);
@@ -4258,7 +4260,7 @@ function dayItems(ym){
     const done=c.pointRows.some(r=>r.o.key===o.key&&r.done);
     add(o.date,{t:"plan",kind:k,label:o.label,amt,cur:curOf(k==="transfer"?o.p.from:o.p.acc),done,key:o.key,id:o.p.id,zero:!(amt>0)}); });
   c.tx.forEach(t=>add(t.date,{t:"tx",kind:t.rf?"income":t.kind,label:t.label||t.cat||"Opération",amt:t.kind==="transfer"?t.amtFrom:Math.abs(t.amount),cur:curOf(t.kind==="transfer"?t.from:t.acc),id:t.id,linked:!!t.link}));
-  specItems(c,ym).events.forEach(e=>add(e.date,{t:"bday",label:`Anniversaire ${e.name}${e.age!=null?` · ${e.age} ans`:""}`,amt:e.budget,cur:"EUR"}));
+  specItems(c,ym).events.filter(e=>!e.moved).forEach(e=>add(e.date,{t:"bday",label:`Anniversaire ${e.name}${e.age!=null?` · ${e.age} ans`:""}`,amt:e.budget,cur:"EUR"}));
   return map;
 }
 function sheetCalendar(s){
