@@ -816,6 +816,7 @@ input.picker{cursor:pointer;caret-color:transparent}
 [data-theme="onyx"] .rc{background:#0E0E0E;border-color:#1E1E1E}
 .mvgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:8px 0 12px}.mvgrid button{display:flex;flex-direction:column;align-items:center;padding:8px 0;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink)}.mvgrid button small{font-size:10px;color:var(--muted)}.mvgrid button.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}.mvgrid button.on small{color:inherit}
 .mvnote{font-size:13px;color:var(--muted);margin:0 0 6px}
+.errp h3{margin:0 0 6px}.errp pre{white-space:pre-wrap;word-break:break-word;font-size:11px;background:var(--surface-2);padding:10px;border-radius:10px;max-height:240px;overflow:auto}
 </style>
 </head>
 <body>
@@ -823,7 +824,7 @@ input.picker{cursor:pointer;caret-color:transparent}
   <div class="logo" aria-hidden="true">mc</div>
   <div style="flex:1">
     <div class="app">Mes Comptes</div>
-    <div class="ver">v6.16 · <span class="dot" id="syncdot"></span><span id="synctxt">Chargement…</span></div>
+    <div class="ver">v6.17 · <span class="dot" id="syncdot"></span><span id="synctxt">Chargement…</span></div>
   </div>
   <button class="alertbtn" id="alertbtn" data-act="openAlerts" hidden aria-label="Points à vérifier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.3v.01"/></svg><span class="ab" id="alertn">0</span></button>
   <button class="histbtn prevbtn" data-act="openPrevSpace" aria-label="Prévisions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4.5V3h6v1.5"/><path d="M9 10h6M9 14h6M9 18h3"/></svg><i class="pdot" id="prevdot" hidden></i></button>
@@ -851,7 +852,7 @@ input.picker{cursor:pointer;caret-color:transparent}
 
 <script>
 "use strict";
-const VERSION = "6.16";
+const VERSION = "6.17";
 const LOCAL_ONLY=false, LOCAL_KEY="mcl.data";
 let PERSONS = [["famille","Famille"],["william","William"],["ingrid","Ingrid"],["leonard","Léonard"],["autre","Autre"]];
 const MEMBER_COLORS=["#C2603A","#C98F33","#6F8B4E","#4F6D8A","#8A4F6D","#3F8A86","#B85C8A","#5E7F3A"];
@@ -1468,10 +1469,13 @@ const I={
 };
 
 /* ---------- rendu ---------- */
+function errPanel(e){ const t=String(e&&e.message||e), st=String(e&&e.stack||"").split("\n").slice(0,4).join("\n"); try{ localStorage.setItem("mc.lastErr",new Date().toISOString()+" v"+VERSION+" "+ui.tab+"\n"+t+"\n"+st); }catch(x){}
+  return `<div class="card pad errp"><h3>Oups, cet écran n'a pas pu s'afficher</h3><p>Tes données ne sont pas touchées. Fais une capture de ce message et envoie-la : il dit exactement ce qui bloque.</p><pre>v${VERSION} · ${esc(ui.tab)} · ${esc(ui.ym||"")}\n${esc(t)}\n${esc(st)}</pre><div class="grid2"><button class="btn" data-act="errHome">Aller à l'accueil</button><button class="btn" data-act="gReload">Recharger</button></div></div>`; }
+window.addEventListener("error",ev=>{ try{ const vw=document.getElementById("view"); if(window.__stage==="app"&&vw&&!vw.innerHTML.trim()) vw.innerHTML=errPanel(ev.error||ev.message); }catch(x){} });
 function render(){
   if(stack.length&&topS().type==="security") setTimeout(renderSheet,0);
   document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on",b.dataset.tab===ui.tab));
-  const vw=document.getElementById("view"); vw.innerHTML = ui.tab==="annee"?viewRecap():ui.tab==="comptes"?viewAccounts():ui.tab==="reglages"?viewSettings():viewMonth();
+  const vw=document.getElementById("view"); let vh; try{ vh=ui.tab==="annee"?viewRecap():ui.tab==="comptes"?viewAccounts():ui.tab==="reglages"?viewSettings():viewMonth(); }catch(e){ console.error(e); vh=errPanel(e); } vw.innerHTML=vh;
   if(window.__lastTab!==ui.tab+"|"+ui.ym+"|"+ui.year){ if(window.__lastTab!==undefined&&NEWUI()){ vw.classList.remove("vin"); void vw.offsetWidth; vw.classList.add("vin"); } window.__lastTab=ui.tab+"|"+ui.ym+"|"+ui.year; }
   updateAlertBtn();
   if(ui.tab==="mois"&&ui.anim){ ui.anim=false; requestAnimationFrame(animateFlow); } else if(ui.tab==="mois") settleFlow();
@@ -3276,6 +3280,7 @@ document.addEventListener("click",async e=>{
     case "rGoM": ui.rmode="month"; ui.ym=a.dataset.ym; render(); window.scrollTo(0,0); break;
     case "rPt": ui.rPt=+a.dataset.i; render(); break;
     case "rAccTog": { ui.rHide=ui.rHide||{}; const k=a.dataset.id; ui.rHide[k]=!ui.rHide[k]; if(cfg.accounts.every(x=>ui.rHide[x.id])) ui.rHide[k]=false; render(); break; }
+    case "errHome": ui.tab="mois"; ui.ym=CUR_YM; while(stack.length) closeSheet(); render(); break;
     case "openMove": pushOrOpen({type:"move",pid:a.dataset.pid,ym:a.dataset.ym,d:{}}); break;
     case "mvPick": s.d.t=a.dataset.v; renderSheet(); break;
     case "mvDo": { const k=s.pid+"@"+s.ym, old=(cfg.moves||{})[k]; cfg.moves=Object.assign({},cfg.moves||{}); cfg.moves[k]=s.d.t; const t=s.d.t; memo.clear(); changed(["config"]); popSheet(); if(stack.length) renderSheet(); render();
