@@ -824,7 +824,7 @@ input.picker{cursor:pointer;caret-color:transparent}
   <div class="logo" aria-hidden="true">mc</div>
   <div style="flex:1">
     <div class="app">Mes Comptes</div>
-    <div class="ver">v6.17 · <span class="dot" id="syncdot"></span><span id="synctxt">Chargement…</span></div>
+    <div class="ver">v6.18 · <span class="dot" id="syncdot"></span><span id="synctxt">Chargement…</span></div>
   </div>
   <button class="alertbtn" id="alertbtn" data-act="openAlerts" hidden aria-label="Points à vérifier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.3v.01"/></svg><span class="ab" id="alertn">0</span></button>
   <button class="histbtn prevbtn" data-act="openPrevSpace" aria-label="Prévisions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4.5V3h6v1.5"/><path d="M9 10h6M9 14h6M9 18h3"/></svg><i class="pdot" id="prevdot" hidden></i></button>
@@ -852,7 +852,7 @@ input.picker{cursor:pointer;caret-color:transparent}
 
 <script>
 "use strict";
-const VERSION = "6.17";
+const VERSION = "6.18";
 const LOCAL_ONLY=false, LOCAL_KEY="mcl.data";
 let PERSONS = [["famille","Famille"],["william","William"],["ingrid","Ingrid"],["leonard","Léonard"],["autre","Autre"]];
 const MEMBER_COLORS=["#C2603A","#C98F33","#6F8B4E","#4F6D8A","#8A4F6D","#3F8A86","#B85C8A","#5E7F3A"];
@@ -1064,6 +1064,11 @@ function addTx(X,t,r){
   } else if(t.fee){ const v=conv(t.fee,curOf(t.from),r); X.fees+=v; X.cats["Frais de change"]=(X.cats["Frais de change"]||0)+v; }
 }
 const result = X => X.income-X.fixed-X.variable-X.special-X.fees;
+/* revenus qui servent au budget du mois suivant : cfg.nextCats = {"Salaire":"AAAA-MM" (premier mois concerné)} */
+const NCstart=cat=>(cfg.nextCats||{})[cat]||"";
+const shTx=(t,m)=>t.kind==="income"&&!t.refund&&!t.rf&&!!NCstart(t.cat)&&m>=NCstart(t.cat);
+const shOcc=(o,m)=>o.p.kind==="income"&&!o.p.refund&&!!NCstart(o.p.cat)&&m>=NCstart(o.p.cat);
+function addInc(X,t,r,sg){ const v=sg*conv(t.amount,curOf(t.acc),r); X.income+=v; if(X.incCats){ const k=t.cat||"Autres"; X.incCats[k]=(X.incCats[k]||0)+v; } }
 const zoneNet = (X,cur) => cfg.accounts.filter(a=>a.cur===cur).reduce((s,a)=>s+(X.net[a.id]||0),0);
 
 function calcMonth(ym){
@@ -1082,6 +1087,14 @@ function calcMonth(ym){
   const P=blank(), A=blank();
   occ.forEach(o=>addTx(P,occAsTx(o),rP));
   tx.forEach(t=>addTx(A,t,rA));
+  let shOut=[], shIn=[], shInPlan=[];
+  if(cfg.nextCats&&Object.keys(cfg.nextCats).length){ const pm=addMonths(ym,-1);
+    shOut=tx.filter(t=>shTx(t,ym)); shOut.forEach(t=>addInc(A,t,rA,-1)); occ.filter(o=>shOcc(o,ym)).forEach(o=>addInc(P,occAsTx(o),rP,-1));
+    if(Object.values(cfg.nextCats).some(v=>pm>=v)){ const pc=calcMonth(pm); shInPlan=pc.occ.filter(o=>shOcc(o,pm));
+      if(pm<=CUR_YM) shIn=pc.tx.filter(t=>shTx(t,pm));
+      shIn.forEach(t=>addInc(A,t,rA,1));
+      const prevDone=pm<CUR_YM||(pm===CUR_YM&&shInPlan.every(o=>pc.pointRows.some(r=>r.o.key===o.key&&r.done)));
+      if(shIn.length&&prevDone) shIn.forEach(t=>addInc(P,t,rP,1)); else { shIn.forEach(t=>addInc(P,t,rP,1)); pc.pointRows.filter(r=>shOcc(r.o,pm)&&!r.done).forEach(r=>addInc(P,occAsTx(r.o),rP,1)); if(!pc.pointRows.length) shInPlan.forEach(o=>addInc(P,occAsTx(o),rP,1)); } } }
   const linked={}; tx.forEach(t=>{ if(t.link) (linked[t.link]=linked[t.link]||[]).push(t); });
   const occKeys=new Set(occ.map(o=>o.key));
   const pointRows=occ.filter(o=>!isVarExp(o.p)).map(o=>{
@@ -1098,9 +1111,10 @@ function calcMonth(ym){
   else {
     F=blank(); tx.forEach(t=>addTx(F,t,rA));
     pointRows.filter(r=>!r.done).forEach(r=>addTx(F,occAsTx(r.o),rP));
+    shOut.forEach(t=>addInc(F,t,rA,-1)); pointRows.filter(r=>!r.done&&shOcc(r.o,ym)).forEach(r=>addInc(F,occAsTx(r.o),rP,-1)); shIn.forEach(t=>addInc(F,t,rA,1));
     varRows.forEach(v=>{ const rem=Math.max(0,v.planned-v.actual); if(rem>0) addTx(F,{kind:"expense",acc:v.acc,amount:rem,nature:isSpecialCat(catByName(v.cat))?"special":"variable",cat:v.cat,persons:[]},rP); });
   }
-  const res={ym,occ,tx,rA,rP,hasRate:sf>0,P,A,F,pointRows,varRows,unplanned,skipped};
+  const res={ym,occ,tx,rA,rP,hasRate:sf>0,P,A,F,pointRows,varRows,unplanned,skipped,shOut,shIn,shPend:pointRows.filter(r=>!r.done&&shOcc(r.o,ym))};
   memo.set(ym,res); return res;
 }
 /* ---------- points à vérifier ---------- */
@@ -1644,6 +1658,8 @@ function sheetBilan(s){ const ym=s.ym, c=calcMonth(ym), cur=ym===CUR_YM, past=ym
   const rest=result(X), init=result(c.P), gap=rest-init, eur=zoneNet(X,"EUR"), chf=zoneNet(X,"CHF"), hasChf=cfg.accounts.some(a=>a.cur==="CHF"), rate=c.hasRate?c.rA:c.rP, rsrc=c.hasRate?"taux réel de tes changes du mois":(cfg.rates||{})[ym]?"taux prévu pour ce mois":"taux prévu général";
   let h=sheetHead("Bilan du mois",`${monthName(ym)} ${ym.slice(0,4)} · ${past?"réel":ym>CUR_YM?"prévu":"attendu en fin de mois"}`);
   h+=`<div class="bil"><div class="bl"><span>Revenus</span><b class="pos">${fmt(X.income,"EUR")}</b>${cur?`<small>dont déjà reçus ${fmt(c.A.income,"EUR")}</small>`:""}</div><div class="bl"><span>Dépenses</span><b>${fmt(exp(X),"EUR")}</b>${cur?`<small>dont déjà payées ${fmt(exp(c.A),"EUR")}</small>`:""}</div></div>`;
+  { const so=c.shOut.reduce((x,t)=>x+conv(t.amount,curOf(t.acc),c.rA),0)+(cur||ym>CUR_YM?c.shPend.reduce((x,r)=>x+conv(occAsTx(r.o).amount,curOf(r.o.p.acc),c.rP),0):0), si=c.shIn.reduce((x,t)=>x+conv(t.amount,curOf(t.acc),c.rA),0);
+    if(so>0.5||si>0.5) h+=`<p class="note">${si>0.5?`Revenus : inclut ${fmt(si,"EUR")} reçus en ${monthName(addMonths(ym,-1))}. `:""}${so>0.5?`${fmt(so,"EUR")} reçus ce mois-ci sont réservés pour ${monthName(addMonths(ym,1))}.`:""}${Object.values(cfg.nextCats||{}).includes(ym)&&si<0.5?" Mois de transition : pas de salaire dans ce budget.":""}</p>`; }
   h+=`<div class="card pad bilr"><span>Reste · tous comptes en €</span><b class="${rest<-0.004?"neg":"pos"}">${sfmt(rest,"EUR")}</b></div>`;
   h+=`<div class="card pad bilp"><div><span>Reste initialement prévu</span><b class="${init<-0.004?"neg":""}">${sfmt(init,"EUR")}</b></div>${ym<=CUR_YM&&Math.abs(gap)>0.5?`<small class="${gap<0?"neg":"pos"}">${gap>0?fmt(gap,"EUR")+" de mieux que prévu":fmt(-gap,"EUR")+" de moins que prévu"}</small>`:""}</div>`;
   if(hasChf) h+=`<h4>Par zone</h4><div class="card pacc"><div><span>Zone €</span><b class="${eur<-0.004?"neg":"pos"}">${sfmt(eur,"EUR")}</b></div><div><span>Zone CHF</span><b class="${chf<-0.004?"neg":"pos"}">${sfmt(chf,"CHF")}</b></div></div>`;
@@ -2613,7 +2629,13 @@ function sheetIncomes(s){
   const cats={}; list.forEach(t=>{ cats[t.cat]=(cats[t.cat]||0)+conv(t.amount,curOf(t.acc),c.rA); });
   const ks=Object.keys(cats).sort((a,b)=>cats[b]-cats[a]), mx=ks.length?cats[ks[0]]:1;
   if(ks.length) h+=`<h4>Par catégorie</h4><div class="card pad" style="padding-top:4px;padding-bottom:4px">${ks.map(k=>`<div class="catbar"><b style="font-weight:700">${esc(k)}</b><span>${fmt(cats[k],"EUR",0)}</span><div class="bar"><i style="width:${(cats[k]/mx*100).toFixed(1)}%;background:var(--pos)"></i></div></div>`).join("")}</div>`;
-  const pend=c.pointRows.filter(r=>r.o.p.kind==="income"&&!r.o.p.refund&&!r.done);
+  const nx=addMonths(s.ym,1), pv=addMonths(s.ym,-1), mN=k=>monthName(k)+(k.slice(0,4)!==s.ym.slice(0,4)?" "+k.slice(0,4):"");
+  if(c.shIn.length) h+=`<h4>Venus de ${mN(pv)}</h4><p class="note" style="margin-top:-4px">Reçus en ${mN(pv)}, ils servent au budget de ${monthName(s.ym)}.</p><div class="card list">${c.shIn.map(t=>`<div class="row"><div class="main"><div class="l">${esc(t.cat)} de ${monthName(pv)}</div><div class="m">reçu le ${shortDate(t.date)} · ${esc(accName(t.acc))}</div></div><div class="amt"><b class="pos">${fmt(t.amount,curOf(t.acc))}</b></div></div>`).join("")}</div>`;
+  if(c.shOut.length||c.shPend.length) h+=`<h4>Réservés pour ${mN(nx)}</h4><p class="note" style="margin-top:-4px">Reçus en ${monthName(s.ym)} mais comptés dans le budget de ${mN(nx)}. Ils restent sur ton compte dès aujourd'hui.</p><div class="card list">${c.shOut.map(t=>`<div class="row"><div class="main"><div class="l">${esc(t.cat)} de ${monthName(s.ym)}</div><div class="m">pour ${monthName(nx)} · reçu le ${shortDate(t.date)} · ${esc(accName(t.acc))}</div></div><div class="amt"><b>${fmt(t.amount,curOf(t.acc))}</b></div></div>`).join("")}${c.shPend.map(r=>pointRow(r)).join("")}</div>`;
+  if(Object.values(cfg.nextCats||{}).includes(s.ym)&&!c.shIn.length) h+=`<p class="note">📌 Mois de transition : à partir d'ici, le salaire sert au budget du mois suivant. ${monthName(s.ym).replace(/^./,x=>x.toUpperCase())} n'a donc pas de salaire dans son budget.</p>`;
+  { const ic=catsOf("income").map(x=>x.name).filter(n=>n==="Salaire"||NCstart(n)||list.some(t=>t.cat===n&&!t.rf));
+    if(ic.length) h+=`<h4>Mois du budget</h4><div class="card list">${ic.map(n=>{ const on=!!NCstart(n); return `<button class="row" data-act="ncTog" data-cat="${esc(n)}" role="switch" aria-checked="${on}"><div class="main"><div class="l">${esc(n)} → mois suivant</div><div class="m">${on?"sert au budget du mois suivant, depuis celui de "+monthName(NCstart(n))+" "+NCstart(n).slice(0,4):"compte dans le mois où il arrive"}</div></div><span class="tgl ${on?"on":""}" aria-hidden="true"><i></i></span></button>`; }).join("")}</div>`; }
+  const pend=c.pointRows.filter(r=>r.o.p.kind==="income"&&!r.o.p.refund&&!r.done&&!shOcc(r.o,s.ym));
   if(pend.length) h+=`<h4>Prévus, pas encore reçus</h4><div class="card list">${pend.map(r=>pointRow(r)).join("")}</div>`;
   const rfl=c.tx.filter(t=>t.rf), rfp=c.pointRows.filter(r=>r.o.p.refund&&!r.done);
   if(rfl.length||rfp.length) h+=`<h4>Remboursements de dépenses</h4><p class="note" style="margin-top:-4px">Ils ne comptent pas dans les revenus : ils sont déduits de la dépense remboursée.</p>${rfp.length?`<div class="card list">${rfp.map(r=>pointRow(r)).join("")}</div>`:""}${rfl.length?`<div class="card list">${rfl.map(t=>txRow(t)).join("")}</div>`:""}`;
@@ -3280,6 +3302,8 @@ document.addEventListener("click",async e=>{
     case "rGoM": ui.rmode="month"; ui.ym=a.dataset.ym; render(); window.scrollTo(0,0); break;
     case "rPt": ui.rPt=+a.dataset.i; render(); break;
     case "rAccTog": { ui.rHide=ui.rHide||{}; const k=a.dataset.id; ui.rHide[k]=!ui.rHide[k]; if(cfg.accounts.every(x=>ui.rHide[x.id])) ui.rHide[k]=false; render(); break; }
+    case "ncTog": { const k=a.dataset.cat; cfg.nextCats=Object.assign({},cfg.nextCats||{}); const was=cfg.nextCats[k]; if(was) delete cfg.nextCats[k]; else cfg.nextCats[k]=(s&&s.ym)||CUR_YM; memo.clear(); changed(["config"]); if(stack.length) renderSheet(); render();
+      toast(was?k+" : compte à nouveau dans son mois":k+" : sert au budget du mois suivant",()=>{ cfg.nextCats=Object.assign({},cfg.nextCats); if(was) cfg.nextCats[k]=was; else delete cfg.nextCats[k]; memo.clear(); changed(["config"]); if(stack.length) renderSheet(); render(); }); break; }
     case "errHome": ui.tab="mois"; ui.ym=CUR_YM; while(stack.length) closeSheet(); render(); break;
     case "openMove": pushOrOpen({type:"move",pid:a.dataset.pid,ym:a.dataset.ym,d:{}}); break;
     case "mvPick": s.d.t=a.dataset.v; renderSheet(); break;
