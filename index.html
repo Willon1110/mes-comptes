@@ -817,6 +817,7 @@ input.picker{cursor:pointer;caret-color:transparent}
 .mvgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:8px 0 12px}.mvgrid button{display:flex;flex-direction:column;align-items:center;padding:8px 0;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink)}.mvgrid button small{font-size:10px;color:var(--muted)}.mvgrid button.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}.mvgrid button.on small{color:inherit}
 .mvnote{font-size:13px;color:var(--muted);margin:0 0 6px}
 .errp h3{margin:0 0 6px}.errp pre{white-space:pre-wrap;word-break:break-word;font-size:11px;background:var(--surface-2);padding:10px;border-radius:10px;max-height:240px;overflow:auto}
+.ncnote{font-size:13px;color:var(--ink);background:var(--surface-2);border-radius:10px;padding:8px 10px;margin:-4px 0 10px}.ncnote:empty{display:none}
 </style>
 </head>
 <body>
@@ -824,7 +825,7 @@ input.picker{cursor:pointer;caret-color:transparent}
   <div class="logo" aria-hidden="true">mc</div>
   <div style="flex:1">
     <div class="app">Mes Comptes</div>
-    <div class="ver">v6.18 · <span class="dot" id="syncdot"></span><span id="synctxt">Chargement…</span></div>
+    <div class="ver">v6.19 · <span class="dot" id="syncdot"></span><span id="synctxt">Chargement…</span></div>
   </div>
   <button class="alertbtn" id="alertbtn" data-act="openAlerts" hidden aria-label="Points à vérifier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.3v.01"/></svg><span class="ab" id="alertn">0</span></button>
   <button class="histbtn prevbtn" data-act="openPrevSpace" aria-label="Prévisions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4.5V3h6v1.5"/><path d="M9 10h6M9 14h6M9 18h3"/></svg><i class="pdot" id="prevdot" hidden></i></button>
@@ -852,7 +853,7 @@ input.picker{cursor:pointer;caret-color:transparent}
 
 <script>
 "use strict";
-const VERSION = "6.18";
+const VERSION = "6.19";
 const LOCAL_ONLY=false, LOCAL_KEY="mcl.data";
 let PERSONS = [["famille","Famille"],["william","William"],["ingrid","Ingrid"],["leonard","Léonard"],["autre","Autre"]];
 const MEMBER_COLORS=["#C2603A","#C98F33","#6F8B4E","#4F6D8A","#8A4F6D","#3F8A86","#B85C8A","#5E7F3A"];
@@ -941,6 +942,7 @@ function normCfg(c){
   out.categories.forEach(k=>{ if(k.special) k.group="special"; });
   out.categories.forEach(k=>{ if(k.use===undefined&&catType(k)==="expense"&&!k.special&&k.group!=="special"){ const n=norm(k.name); k.use=USE_FIXE.includes(n)?"fixe":USE_VAR.includes(n)?"variable":"both"; } });
   if(!(c.v>=4)&&!out.categories.some(k=>norm(k.name)===norm("Événements spéciaux"))){ const i=out.categories.findIndex(k=>k.special==="christmas"); out.categories.splice(i>=0?i+1:out.categories.length,0,{id:uid8(),name:"Événements spéciaux",type:"expense",group:"special",subs:[]}); }
+  if(!out.ncInit){ out.nextCats=Object.assign({},out.nextCats||{}); ["Salaire","Allocations"].forEach(n=>{ if(!out.nextCats[n]) out.nextCats[n]="2026-12"; }); out.ncInit=1; }
   out.v=4; return out;
 }
 let cfg=defaultCfg(), TX={};
@@ -1068,6 +1070,8 @@ const result = X => X.income-X.fixed-X.variable-X.special-X.fees;
 const NCstart=cat=>(cfg.nextCats||{})[cat]||"";
 const shTx=(t,m)=>t.kind==="income"&&!t.refund&&!t.rf&&!!NCstart(t.cat)&&m>=NCstart(t.cat);
 const shOcc=(o,m)=>o.p.kind==="income"&&!o.p.refund&&!!NCstart(o.p.cat)&&m>=NCstart(o.p.cat);
+function ncNote(d){ if(d.kind!=="income"||d.refund||!NCstart(d.cat)) return ""; if(d.mode==="plan") return `📅 Chaque ${esc(d.cat.toLowerCase())} comptera pour le budget du mois suivant.`;
+  const ym=(isISO(d.date)?d.date:TODAY).slice(0,7); if(ym<NCstart(d.cat)) return ""; const nx=addMonths(ym,1); return `📅 Compte pour le budget de <b>${monthName(nx)}${nx.slice(0,4)!==CUR_YM.slice(0,4)?" "+nx.slice(0,4):""}</b>`; }
 function addInc(X,t,r,sg){ const v=sg*conv(t.amount,curOf(t.acc),r); X.income+=v; if(X.incCats){ const k=t.cat||"Autres"; X.incCats[k]=(X.incCats[k]||0)+v; } }
 const zoneNet = (X,cur) => cfg.accounts.filter(a=>a.cur===cur).reduce((s,a)=>s+(X.net[a.id]||0),0);
 
@@ -2498,6 +2502,7 @@ function sheetWizardBase(s){
       if(cross&&d.mode==="plan") h+=`<div class="live" data-live="planrate"></div>`;
     } else {
       h+=fld(`Montant${d.refund?" remboursé":d.mode==="plan"&&d.nature!=="fixe"?" du budget":""} (${curOf(d.acc)})`,inp("amount","text",'inputmode="decimal" class="amount-in" placeholder="0,00"'));
+      if(d.kind==="income"&&!d.refund) h+=`<div class="live ncnote" data-live="ncnote">${ncNote(d)}</div>`;
       h+=fld("Compte",accChips("acc"));
       const ps=d.persons||[], share=ps.length>1&&num(d.amount)>0?` · ${fmt(num(d.amount)/ps.length,curOf(d.acc))} chacun`:"";
       if(!d.refund) h+=fld(`Pour qui ? <span class="mut" style="font-weight:600">(facultatif, plusieurs choix possibles${share})</span>`,`<div class="chips">${PERSONS.map(([v,l])=>`<button type="button" class="chipbtn ${ps.includes(v)?"on":""}" data-act="togglePerson" data-v="${v}" aria-pressed="${ps.includes(v)}">${ps.includes(v)?"✓ ":""}${l}</button>`).join("")}</div>`);
@@ -2566,7 +2571,7 @@ function wzSave(s){
     const t={id:d.id||uid8(),date:d.date,kind:d.kind,link:d.link||null};
     if(d.kind==="transfer"){ const cross=curOf(d.from)!==curOf(d.to); Object.assign(t,{from:d.from,to:d.to,amtFrom:r2(num(d.amtFrom)),amtTo:cross?r2(num(d.amtTo)):r2(num(d.amtFrom)),fee:r2(num(d.fee)||0),nature:"fixe",persons:[],label:(d.label||"").trim()||`${accName(d.from)} → ${accName(d.to)}`}); }
     else { Object.assign(t,{amount:r2(num(d.amount)),acc:d.acc,cat:d.cat,sub:d.sub||"",sub2:d.sub2||"",persons:(d.persons||[]).slice(),personOther:(d.persons||[]).includes("autre")?(d.personOther||"").trim():"",nature:d.kind==="income"?"fixe":d.nature,label:(d.label||"").trim()||catLabel(d.cat,d.sub,d.sub2)}); delete t.person; if(d.refund&&d.kind==="income"){ t.refund=true; t.nature=refundNature(d.cat,d.sub); t.persons=[]; t.personOther=""; if(!(d.label||"").trim()) t.label="Remboursement · "+catLabel(d.cat,d.sub,d.sub2); } if(d.bulk) t.bulk=true; if(isVarExp(t)) t.link=null; }
-    const docs=new Set(); upsertTx(t,docs); closeSheet(); changed([...docs]); toast(d.id?"Opération modifiée":"Opération ajoutée"); if(NEWUI()){ try{ navigator.vibrate&&navigator.vibrate([10,40,14]); }catch(e){} }
+    const docs=new Set(); upsertTx(t,docs); closeSheet(); changed([...docs]); toast(shTx(t,t.date.slice(0,7))?`${t.cat} · compté dans le budget de ${monthName(addMonths(t.date.slice(0,7),1))}`:d.id?"Opération modifiée":"Opération ajoutée"); if(NEWUI()){ try{ navigator.vibrate&&navigator.vibrate([10,40,14]); }catch(e){} }
   }
 }
 
@@ -3247,6 +3252,7 @@ function updateLive(){
   const s=topS(); if(!s||!s.d) return; const d=s.d; if(s.type==="prev"||s.type==="prep") prevTotals(s);
   if(s.type==="adjust"){ const el=document.querySelector('[data-live="adjgap"]'), a=accById(s.acc); if(el&&a){ const v=String(d.real??"").trim(), g=v===""?NaN:r2(num(v)-balanceAt(a.id,TODAY)); el.textContent=isFinite(g)?sfmt(g,a.cur):"—"; el.className=g<0?"neg":g>0?"pos":""; } }
   if(s.type==="prep"){ const el=document.querySelector('[data-live="prate"]'); if(el){ const S=num(d.chfS), Rv=num(d.chfR); el.innerHTML=S>0&&Rv>0?`Taux du mois : <b>1 CHF = ${(Rv/S).toFixed(4).replace(".",",")} €</b>`:"Le taux du mois se calcule tout seul."; } }
+  if(s.type==="wizard"){ const el=document.querySelector('[data-live="ncnote"]'); if(el) el.innerHTML=ncNote(d); }
   const r=document.querySelector('[data-live="rate"]');
   if(r){ const a=num(d.amtFrom), b=num(d.amtTo), f=num(d.fee)||0;
     if(a>0&&b>0){ const fromC=curOf(d.from), rate=fromC==="CHF"?b/a:a/b, eff=fromC==="CHF"?b/(a+f):(a+f)/b;
