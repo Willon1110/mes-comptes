@@ -826,7 +826,7 @@ input.picker{cursor:pointer;caret-color:transparent}
   <div class="logo" aria-hidden="true">mc</div>
   <div style="flex:1">
     <div class="app">Mes Comptes</div>
-    <div class="ver">v6.22 · <span class="dot" id="syncdot"></span><span id="synctxt">Chargement…</span></div>
+    <div class="ver">v6.23 · <span class="dot" id="syncdot"></span><span id="synctxt">Chargement…</span></div>
   </div>
   <button class="alertbtn" id="alertbtn" data-act="openAlerts" hidden aria-label="Points à vérifier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.3v.01"/></svg><span class="ab" id="alertn">0</span></button>
   <button class="histbtn prevbtn" data-act="openPrevSpace" aria-label="Prévisions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4.5V3h6v1.5"/><path d="M9 10h6M9 14h6M9 18h3"/></svg><i class="pdot" id="prevdot" hidden></i></button>
@@ -854,7 +854,7 @@ input.picker{cursor:pointer;caret-color:transparent}
 
 <script>
 "use strict";
-const VERSION = "6.22";
+const VERSION = "6.23";
 const LOCAL_ONLY=false, LOCAL_KEY="mcl.data";
 let PERSONS = [["famille","Famille"],["william","William"],["ingrid","Ingrid"],["leonard","Léonard"],["autre","Autre"]];
 const MEMBER_COLORS=["#C2603A","#C98F33","#6F8B4E","#4F6D8A","#8A4F6D","#3F8A86","#B85C8A","#5E7F3A"];
@@ -945,6 +945,7 @@ function normCfg(c){
   if(!(c.v>=4)&&!out.categories.some(k=>norm(k.name)===norm("Événements spéciaux"))){ const i=out.categories.findIndex(k=>k.special==="christmas"); out.categories.splice(i>=0?i+1:out.categories.length,0,{id:uid8(),name:"Événements spéciaux",type:"expense",group:"special",subs:[]}); }
   if(!out.ncInit){ out.nextCats=Object.assign({},out.nextCats||{}); ["Salaire","Allocations"].forEach(n=>{ if(!out.nextCats[n]) out.nextCats[n]="2026-12"; }); out.ncInit=1; }
   if(out.ncInit<2){ const nc=out.nextCats=Object.assign({},out.nextCats||{}); ["Salaire","Allocations"].forEach(n=>{ if(nc[n]==="2026-12") nc[n]="0000-01"; }); out.ncInit=2; }
+  if(out.ncInit<3){ (out.plans||[]).forEach(p=>{ if(p.kind==="income"&&p.freq==="monthly"&&(out.nextCats||{})[p.cat]&&isISO(p.date)&&+p.date.slice(8)<15){ p.date=addMonths(p.date.slice(0,7),-1)+"-25"; } }); out.ncInit=3; }
   out.v=4; return out;
 }
 let cfg=defaultCfg(), TX={};
@@ -1072,8 +1073,9 @@ const result = X => X.income-X.fixed-X.variable-X.special-X.fees;
 const NCstart=cat=>(cfg.nextCats||{})[cat]||"";
 function dataStartYm(){ let m="9999-12"; Object.keys(TX).forEach(k=>{ if(k<m&&(TX[k]||[]).length) m=k; }); (cfg.plans||[]).forEach(p=>{ if(isISO(p.date)&&p.date.slice(0,7)<m) m=p.date.slice(0,7); }); return m; }
 const ncActive=pm=>pm>=dataStartYm()&&Object.values(cfg.nextCats||{}).some(v=>pm>=v);
-const shTx=(t,m)=>t.kind==="income"&&!t.refund&&!t.rf&&!!NCstart(t.cat)&&m>=NCstart(t.cat);
-const shOcc=(o,m)=>o.p.kind==="income"&&!o.p.refund&&!!NCstart(o.p.cat)&&m>=NCstart(o.p.cat);
+const NC_DAY=15, dayOf=d=>+String(d||"").slice(8,10)||1;
+const shTx=(t,m)=>t.kind==="income"&&!t.refund&&!t.rf&&!!NCstart(t.cat)&&m>=NCstart(t.cat)&&dayOf(t.date)>=NC_DAY;
+const shOcc=(o,m)=>o.p.kind==="income"&&!o.p.refund&&!!NCstart(o.p.cat)&&m>=NCstart(o.p.cat)&&dayOf(o.date)>=NC_DAY;
 const zoneNetB=(X,cur)=>zoneNet(X,cur)+((X.shNet||{})[cur]||0);
 function shIncoming(ym){ const pm=addMonths(ym,-1); if(!ncActive(pm)) return []; const pc=calcMonth(pm), out=[];
   if(pm<=CUR_YM) pc.tx.filter(t=>shTx(t,pm)).forEach(t=>out.push({label:`${t.cat} de ${monthName(pm)}`,amt:t.amount,cur:curOf(t.acc),note:"reçu le "+shortDate(t.date)}));
@@ -1081,7 +1083,7 @@ function shIncoming(ym){ const pm=addMonths(ym,-1); if(!ncActive(pm)) return [];
   return out; }
 function shIncCard(ym,intro){ const L=shIncoming(ym); if(!L.length) return ""; return `<div class="card pad shin"><b>Déjà dans le budget de ${monthName(ym)}</b>${L.map(o=>`<div><span>${esc(o.label)}<small> · ${o.note}</small></span><b class="pos">${fmt(o.amt,o.cur)}</b></div>`).join("")}<small>${intro||`Reçus en ${monthName(addMonths(ym,-1))}, ils financent ${monthName(ym)}. Rien à saisir ici.`}</small></div>`; }
 function ncNote(d){ if(d.kind!=="income"||d.refund||!NCstart(d.cat)) return ""; if(d.mode==="plan") return `📅 Chaque ${esc(d.cat.toLowerCase())} comptera pour le budget du mois suivant.`;
-  const ym=(isISO(d.date)?d.date:TODAY).slice(0,7); if(ym<NCstart(d.cat)) return ""; const nx=addMonths(ym,1); return `📅 Compte pour le budget de <b>${monthName(nx)}${nx.slice(0,4)!==CUR_YM.slice(0,4)?" "+nx.slice(0,4):""}</b>`; }
+  const dt=isISO(d.date)?d.date:TODAY, ym=dt.slice(0,7); if(ym<NCstart(d.cat)) return ""; if(dayOf(dt)<NC_DAY) return `📅 Reçu avant le ${NC_DAY} : compte pour le budget de <b>${monthName(ym)}</b>`; const nx=addMonths(ym,1); return `📅 Compte pour le budget de <b>${monthName(nx)}${nx.slice(0,4)!==CUR_YM.slice(0,4)?" "+nx.slice(0,4):""}</b>`; }
 function addInc(X,t,r,sg){ const v=sg*conv(t.amount,curOf(t.acc),r); X.income+=v; const cu=curOf(t.acc); X.shNet=X.shNet||{}; X.shNet[cu]=(X.shNet[cu]||0)+sg*t.amount; if(X.incCats){ const k=t.cat||"Autres"; X.incCats[k]=(X.incCats[k]||0)+v; } }
 const zoneNet = (X,cur) => cfg.accounts.filter(a=>a.cur===cur).reduce((s,a)=>s+(X.net[a.id]||0),0);
 
@@ -1095,8 +1097,8 @@ function calcMonth(ym){
       if(giftDone(subOf(o.p.cat,o.p.sub),gy)){ o.done=true; o.amount=r2(Math.max(0,o.movedFrom?effTx(ym).filter(t=>t.kind==="expense"&&t.cat===o.p.cat&&t.sub===o.p.sub).reduce((a,t)=>a+conv(t.amount,curOf(t.acc),cfg.planRate),0):specSpentRange(o.p.cat,o.p.sub,y,m,m))); } } }); }
   const SK=cfg.skips||{}, skK=o=>o.p.id+"@"+o.date.slice(0,7); const skipped=occ.filter(o=>SK[skK(o)]||SK[o.key]); occ=occ.filter(o=>!(SK[skK(o)]||SK[o.key]));
   const tx=effTx(ym).slice().sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
-  let sf=0,st=0;
-  tx.forEach(t=>{ if(t.kind==="transfer"&&curOf(t.from)==="CHF"&&curOf(t.to)==="EUR"){ sf+=t.amtFrom; st+=t.amtTo; } });
+  let sf=0,st=0; const isFx=t=>t.kind==="transfer"&&curOf(t.from)==="CHF"&&curOf(t.to)==="EUR", ncOn=cfg.nextCats&&Object.keys(cfg.nextCats).length;
+  (ncOn?tx.filter(t=>dayOf(t.date)<NC_DAY).concat(effTx(addMonths(ym,-1)).filter(t=>dayOf(t.date)>=NC_DAY)):tx).forEach(t=>{ if(isFx(t)){ sf+=t.amtFrom; st+=t.amtTo; } });
   const rP=+((cfg.rates||{})[ym])||+cfg.planRate||1, rA=sf>0?st/sf:rP;
   const P=blank(), A=blank();
   occ.forEach(o=>addTx(P,occAsTx(o),rP));
@@ -1115,6 +1117,7 @@ function calcMonth(ym){
     const ts=linked[o.key]||[]; const actual=ts.reduce((s,t)=>s+(t.kind==="transfer"?t.amtFrom:t.amount),0);
     return {o,ts,planned:o.amount!=null?o.amount:o.p.amount,actual,cur:curOf(o.p.kind==="transfer"?o.p.from:o.p.acc),done:ts.length>0,late:!ts.length&&+(o.amount!=null?o.amount:o.p.amount)>0&&(o.p.noDate?lastDay(ym)<TODAY:o.date<TODAY)};
   });
+  if(cfg.nextCats) pointRows.forEach(r=>{ if(!r.done&&shOcc(r.o,ym)){ const t=tx.find(x=>shTx(x,ym)&&x.cat===r.o.p.cat&&!(x.link&&occKeys.has(x.link))); if(t){ r.done=true; r.ts=[t]; r.actual=t.amount; r.late=false; } else if(ym<CUR_YM) r.late=false; } });
   const vmap={}; const vget=(cat,acc)=>{ const k=cat+"|"+acc; return vmap[k]=vmap[k]||{key:k,cat,acc,planned:0,actual:0,tx:[],labels:[],bulk:null}; };
   occ.filter(o=>isVarExp(o.p)).forEach(o=>{ const v=vget(o.p.cat,o.p.acc); v.planned+=(o.amount!=null?o.amount:o.p.amount); v.labels.push(o.label); });
   tx.filter(isVarExp).forEach(t=>{ const v=vget(t.cat,t.acc); v.actual+=t.amount; v.tx.push(t); if(t.bulk) v.bulk=t; });
@@ -1128,7 +1131,7 @@ function calcMonth(ym){
     shOut.forEach(t=>addInc(F,t,rA,-1)); pointRows.filter(r=>!r.done&&shOcc(r.o,ym)).forEach(r=>addInc(F,occAsTx(r.o),rP,-1)); shIn.forEach(t=>addInc(F,t,rA,1));
     varRows.forEach(v=>{ const rem=Math.max(0,v.planned-v.actual); if(rem>0) addTx(F,{kind:"expense",acc:v.acc,amount:rem,nature:isSpecialCat(catByName(v.cat))?"special":"variable",cat:v.cat,persons:[]},rP); });
   }
-  const res={ym,occ,tx,rA,rP,hasRate:sf>0,P,A,F,pointRows,varRows,unplanned,skipped,shOut,shIn,shPend:pointRows.filter(r=>!r.done&&shOcc(r.o,ym))};
+  const res={ym,occ,tx,rA,rP,hasRate:sf>0,P,A,F,pointRows,varRows,unplanned,skipped,shOut,shIn,shPend:ym<CUR_YM?[]:pointRows.filter(r=>!r.done&&shOcc(r.o,ym))};
   memo.set(ym,res); return res;
 }
 /* ---------- points à vérifier ---------- */
