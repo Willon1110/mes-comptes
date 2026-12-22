@@ -826,7 +826,7 @@ input.picker{cursor:pointer;caret-color:transparent}
   <div class="logo" aria-hidden="true">mc</div>
   <div style="flex:1">
     <div class="app">Mes Comptes</div>
-    <div class="ver">v6.25 · <span class="dot" id="syncdot"></span><span id="synctxt">Chargement…</span></div>
+    <div class="ver">v6.26 · <span class="dot" id="syncdot"></span><span id="synctxt">Chargement…</span></div>
   </div>
   <button class="alertbtn" id="alertbtn" data-act="openAlerts" hidden aria-label="Points à vérifier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.3v.01"/></svg><span class="ab" id="alertn">0</span></button>
   <button class="histbtn prevbtn" data-act="openPrevSpace" aria-label="Prévisions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4.5V3h6v1.5"/><path d="M9 10h6M9 14h6M9 18h3"/></svg><i class="pdot" id="prevdot" hidden></i></button>
@@ -854,7 +854,7 @@ input.picker{cursor:pointer;caret-color:transparent}
 
 <script>
 "use strict";
-const VERSION = "6.25";
+const VERSION = "6.26";
 const LOCAL_ONLY=false, LOCAL_KEY="mcl.data";
 let PERSONS = [["famille","Famille"],["william","William"],["ingrid","Ingrid"],["leonard","Léonard"],["autre","Autre"]];
 const MEMBER_COLORS=["#C2603A","#C98F33","#6F8B4E","#4F6D8A","#8A4F6D","#3F8A86","#B85C8A","#5E7F3A"];
@@ -1541,17 +1541,20 @@ function accProj(a){ const ym=CUR_YM, c=calcMonth(ym), nd=+lastDay(ym).slice(8),
 function spark(P,col,w,h){ const all=P.real.concat(P.fut), mn=Math.min(...all.map(x=>x.v)), mx=Math.max(...all.map(x=>x.v)), X=d=>2+d/P.nd*(w-4), Y=v=>h-3-(mx>mn?(v-mn)/(mx-mn):.5)*(h-6);
   const ln=arr=>arr.map((x,i)=>(i?"L":"M")+X(x.d).toFixed(1)+" "+Y(x.v).toFixed(1)).join(" "), z=mn<0&&mx>0?`<line x1="0" x2="${w}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" stroke="var(--neg)" stroke-dasharray="2 3" opacity=".6"/>`:"";
   return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">${z}<path d="${ln(P.real)}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="${ln(P.fut)}" fill="none" stroke="${col}" stroke-width="2" stroke-dasharray="4 4" opacity=".7"/><circle cx="${X(P.real[P.real.length-1].d).toFixed(1)}" cy="${Y(P.now).toFixed(1)}" r="3" fill="${col}"/></svg>`; }
+// Part du solde de fin de mois déjà destinée au budget du mois suivant (salaire, allocations et change CHF → € à partir du 15), reçue ou encore attendue.
+function resNext(c,id){ if(!ncActive(c.ym)) return 0; const L=c.shOut.concat(c.shPend.map(r=>occAsTx(r.o)),c.tx.filter(shFx),c.pointRows.filter(r=>!r.done).map(r=>occAsTx(r.o)).filter(shFx)); return r2(L.reduce((x,t)=>x+flowFor(t.fee?Object.assign({},t,{fee:0}):t,id),0)); }
+const resTxt=(r,end,cur,ym)=>Math.abs(r)<0.5||!isFinite(end)?"":`dont ${sfmt(r,cur)} pour ${monthName(addMonths(ym,1))} · sans ça : <span class="${end-r<-0.004?"neg":""}">${fmt(end-r,cur)}</span>`;
 function viewAccountsNew(){ const ym=CUR_YM, c=calcMonth(ym), rate=c.rP, A=cfg.accounts, cv=(v,a)=>conv(v||0,a.cur,rate);
   const PJ={}; A.forEach(a=>PJ[a.id]=accProj(a));
   const tot=A.reduce((x,a)=>x+cv(PJ[a.id].now,a),0), chf=A.filter(a=>a.cur==="CHF").reduce((x,a)=>x+PJ[a.id].now,0), start=A.reduce((x,a)=>x+cv(endBalance(a.id,addMonths(ym,-1)),a),0), end=A.reduce((x,a)=>x+cv(PJ[a.id].end,a),0);
   const hist=[-5,-4,-3,-2,-1].map(k=>A.reduce((x,a)=>{ const b=endBalance(a.id,addMonths(ym,k)); return x+(isFinite(b)?cv(b,a):0); },0)).concat(tot), hm=Math.min(...hist), hx=Math.max(...hist);
   const hs=`<svg viewBox="0 0 92 40" width="92" height="40" aria-hidden="true"><path d="${hist.map((v,i)=>(i?"L":"M")+(2+i*17.6).toFixed(1)+" "+(36-(hx>hm?(v-hm)/(hx-hm):.5)*30).toFixed(1)).join(" ")}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="90" cy="${(36-(hx>hm?(tot-hm)/(hx-hm):.5)*30).toFixed(1)}" r="3.5" fill="var(--accent)"/></svg>`;
-  const pos=A.map(a=>({a,v:Math.max(0,cv(PJ[a.id].now,a))})).filter(o=>o.v>0.5), ps=pos.reduce((x,o)=>x+o.v,0)||1, dm=tot-start, de=end-tot;
+  const pos=A.map(a=>({a,v:Math.max(0,cv(PJ[a.id].now,a))})).filter(o=>o.v>0.5), ps=pos.reduce((x,o)=>x+o.v,0)||1, dm=tot-start, de=end-tot, rs=resTxt(A.reduce((x,a)=>x+cv(resNext(c,a.id),a),0),end,"EUR",ym);
   let h=periodBar(`${monthName(ym)} ${ym.slice(0,4)}`,"Aujourd'hui","prevM","nextM");
-  h+=`<div class="card pat"><span class="pl">PATRIMOINE</span><div class="pr"><div><b class="pv">${fmt(tot,"EUR")}</b><small>${chf?`dont ${fmt(chf,"CHF")} · `:""}<span class="${dm<0?"neg":"pos"}">${dm>=0?"+":""}${fmt(dm,"EUR")} ce mois</span></small><small>fin de mois prévue : ${fmt(end,"EUR")} <span class="${de<0?"neg":"pos"}">(${de>=0?"+":""}${fmt(de,"EUR")})</span></small></div>${hs}</div>
+  h+=`<div class="card pat"><span class="pl">PATRIMOINE</span><div class="pr"><div><b class="pv">${fmt(tot,"EUR")}</b><small>${chf?`dont ${fmt(chf,"CHF")} · `:""}<span class="${dm<0?"neg":"pos"}">${dm>=0?"+":""}${fmt(dm,"EUR")} ce mois</span></small><small>fin de mois prévue : ${fmt(end,"EUR")} <span class="${de<0?"neg":"pos"}">(${de>=0?"+":""}${fmt(de,"EUR")})</span></small>${rs?`<small>${rs}</small>`:""}</div>${hs}</div>
     <div class="rep">${pos.map(o=>`<i data-act="openAcc" data-id="${o.a.id}" style="width:${(o.v/ps*100).toFixed(1)}%;background:${o.a.color}" title="${esc(o.a.name)}"></i>`).join("")}</div><div class="repl">${pos.map(o=>`<span><i style="background:${o.a.color}"></i>${esc(o.a.name)} ${Math.round(o.v/ps*100)}%</span>`).join("")}</div></div>`;
-  h+=`<div class="acards" data-dgbox="acc">${A.map(a=>{ const P=PJ[a.id], d=P.end-P.now, warn=P.min<0?"neg":P.min<100&&P.min<P.now?"warn":"";
-    return `<button class="acard ${warn}" style="--ac:${a.color}" data-act="openAcc" data-id="${a.id}" data-dg="a:${a.id}"><div class="am"><span class="an">${esc(a.name)}${warn?` <em>· ${P.min<0?"sous zéro":"bas"} le ${P.minDay}</em>`:""}</span><b class="av ${P.now<0?"neg":""}">${fmt(P.now,a.cur)}</b><small>fin de mois <span class="${warn==="neg"?"neg":d<-0.5?"":"pos"}">${d>=0.5?"↗":d<=-0.5?"↘":"→"} ${fmt(P.end,a.cur)}${Math.abs(d)>=0.5?` (${d>0?"+":""}${fmt(d,a.cur)})`:""}</span></small></div>${spark(P,a.color,84,40)}</button>`; }).join("")}</div>`;
+  h+=`<div class="acards" data-dgbox="acc">${A.map(a=>{ const P=PJ[a.id], d=P.end-P.now, rs=resTxt(resNext(c,a.id),P.end,a.cur,ym), warn=P.min<0?"neg":P.min<100&&P.min<P.now?"warn":"";
+    return `<button class="acard ${warn}" style="--ac:${a.color}" data-act="openAcc" data-id="${a.id}" data-dg="a:${a.id}"><div class="am"><span class="an">${esc(a.name)}${warn?` <em>· ${P.min<0?"sous zéro":"bas"} le ${P.minDay}</em>`:""}</span><b class="av ${P.now<0?"neg":""}">${fmt(P.now,a.cur)}</b><small>fin de mois <span class="${warn==="neg"?"neg":d<-0.5?"":"pos"}">${d>=0.5?"↗":d<=-0.5?"↘":"→"} ${fmt(P.end,a.cur)}${Math.abs(d)>=0.5?` (${d>0?"+":""}${fmt(d,a.cur)})`:""}</span></small>${rs?`<small>${rs}</small>`:""}</div>${spark(P,a.color,84,40)}</button>`; }).join("")}</div>`;
   let mv=c.pointRows.filter(r=>!r.done&&r.o.p.kind==="transfer"&&r.o.date>=TODAY).sort((x,y)=>x.o.date<y.o.date?-1:1);
   if(mv.length<3){ const n=calcMonth(addMonths(ym,1)); mv=mv.concat(n.pointRows.filter(r=>r.o.p.kind==="transfer").sort((x,y)=>x.o.date<y.o.date?-1:1).slice(0,3-mv.length)); }
   if(mv.length) h+=`<h4 class="hsec">Mouvements à venir</h4><div class="stories">${mv.map(r=>`<button class="story" data-act="openTransfers"><small>${r.o.date.slice(0,7)===ym?"le "+(+r.o.date.slice(8)):shortDate(r.o.date)}</small><b>${esc(accName(r.o.p.from))} → ${esc(accName(r.o.p.to))}</b><small style="color:${accColor(r.o.p.to)};font-weight:800">${fmt(r.planned,r.cur)}</small></button>`).join("")}</div>`;
@@ -1724,7 +1727,7 @@ function bubblesHtml(G){ const mx=Math.max(...G.map(o=>Math.max(o.p,o.a)),1);
 function homeHero(c,ym,main){
   const cur=ym===CUR_YM, past=ym<CUR_YM, X=ym>CUR_YM?c.P:past?c.A:c.F, eur=zoneNetB(X,"EUR"), chf=zoneNetB(X,"CHF"), hasChf=cfg.accounts.some(a=>a.cur==="CHF");
   const nd=+lastDay(ym).slice(8), day=cur?+TODAY.slice(8,10):past?nd:0, fr=day/nd, C=2*Math.PI*84, off=C*(1-fr), col=eur<-0.004?"var(--neg)":"var(--accent)";
-  const lab=past?"RÉSULTAT DU MOIS":ym>CUR_YM?"RÉSULTAT PRÉVU":"FIN DE MOIS PRÉVUE";
+  const lab=past?"RÉSULTAT DU MOIS":"RÉSULTAT PRÉVU";
   const sub=cur?`jour ${day} sur ${nd}`:past?"mois terminé":"mois à venir";
   const K=monthKpis(c), mg=(k,lab,a,p,act,late)=>{ const pc=p>0?a/p:(a>0?1.5:0), over=p>0&&a>p+0.004, Cc=2*Math.PI*29, o=Cc*(1-Math.min(1,pc));
     return `<button class="mg ${k}${over?" over":""}" data-act="${act}" aria-label="${lab} : ${fmt(a,"EUR")} sur ${fmt(p,"EUR")}"><span class="mgr"><svg viewBox="0 0 70 70"><circle cx="35" cy="35" r="29" class="t"/><circle cx="35" cy="35" r="29" class="a" style="stroke-dasharray:${Cc.toFixed(1)};stroke-dashoffset:${o.toFixed(1)};--c0:${Cc.toFixed(1)}" transform="rotate(-90 35 35)"/></svg><b>${p>0||a>0?Math.round(pc*100)+"%":"—"}</b>${late?`<i class="mgl" title="${late} en retard"></i>`:""}</span><span class="mgn">${lab}</span><span class="mgv">${fmt0(a).replace(" €","")} / ${fmt0(p)}</span></button>`; };
@@ -3043,6 +3046,7 @@ function sheetAccount(s){
   h+=`<div class="sumgrid"><div><span>Début de mois</span><b>${isNaN(start)?"—":fmt(start,cur,0)}</b></div><div><span>${ym<CUR_YM?"Fin de mois":"Fin de mois prévue"}</span><b>${isNaN(end)?"—":fmt(end,cur,0)}</b></div>
     <div><span>Prévu ce mois</span><b class="${cls(P)}">${sfmt(P,cur,0)}</b></div><div><span>Réel${ym===CUR_YM?" à ce jour":""}</span><b class="${cls(A)}">${sfmt(A,cur,0)}</b></div>
     ${now!=null?`<div><span>Solde actuel</span><b>${fmt(now,cur,0)}</b></div>`:""}<div><span>Écart réel − prévu</span><b class="${cls(A-P)}">${sfmt(A-P,cur,0)}</b></div></div>`;
+  { const rs=ym===CUR_YM?resTxt(resNext(c,a.id),end,cur,ym):""; if(rs) h+=`<p class="note">Fin de mois : ${rs}.</p>`; }
   if(NEWUI()&&ym===CUR_YM){ const PJ=accProj(a); h+=`<div class="card pad accurve">${spark(PJ,a.color,300,90)}<div class="ycm"><span>1er</span><span>aujourd'hui</span><span>${PJ.nd}</span></div>${PJ.min<PJ.now?`<p class="note ${PJ.min<0?"neg":""}" style="margin:6px 0 0">Point le plus bas prévu : ${fmt(PJ.min,cur)} le ${PJ.minDay}</p>`:""}</div>`;
     const nx=pr.filter(r=>!r.done).sort((x,y)=>x.o.date<y.o.date?-1:1).slice(0,5);
     if(nx.length) h+=`<h4>Prochaines échéances</h4><div class="card pacc">${nx.map(r=>{ const f=flowFor(occAsTx(r.o),a.id); return `<div><span>${esc(r.o.label||r.o.p.label)}<small style="display:block;color:var(--muted);font-size:11.5px">${shortDate(r.o.date)}${r.late?" · en retard":""}</small></span><b class="${f<0?"":"pos"}">${sfmt(f,cur)}</b></div>`; }).join("")}</div>`;
