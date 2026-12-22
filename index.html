@@ -826,7 +826,7 @@ input.picker{cursor:pointer;caret-color:transparent}
   <div class="logo" aria-hidden="true">mc</div>
   <div style="flex:1">
     <div class="app">Mes Comptes</div>
-    <div class="ver">v6.23 · <span class="dot" id="syncdot"></span><span id="synctxt">Chargement…</span></div>
+    <div class="ver">v6.24 · <span class="dot" id="syncdot"></span><span id="synctxt">Chargement…</span></div>
   </div>
   <button class="alertbtn" id="alertbtn" data-act="openAlerts" hidden aria-label="Points à vérifier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.3v.01"/></svg><span class="ab" id="alertn">0</span></button>
   <button class="histbtn prevbtn" data-act="openPrevSpace" aria-label="Prévisions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4.5V3h6v1.5"/><path d="M9 10h6M9 14h6M9 18h3"/></svg><i class="pdot" id="prevdot" hidden></i></button>
@@ -854,7 +854,7 @@ input.picker{cursor:pointer;caret-color:transparent}
 
 <script>
 "use strict";
-const VERSION = "6.23";
+const VERSION = "6.24";
 const LOCAL_ONLY=false, LOCAL_KEY="mcl.data";
 let PERSONS = [["famille","Famille"],["william","William"],["ingrid","Ingrid"],["leonard","Léonard"],["autre","Autre"]];
 const MEMBER_COLORS=["#C2603A","#C98F33","#6F8B4E","#4F6D8A","#8A4F6D","#3F8A86","#B85C8A","#5E7F3A"];
@@ -946,6 +946,9 @@ function normCfg(c){
   if(!out.ncInit){ out.nextCats=Object.assign({},out.nextCats||{}); ["Salaire","Allocations"].forEach(n=>{ if(!out.nextCats[n]) out.nextCats[n]="2026-12"; }); out.ncInit=1; }
   if(out.ncInit<2){ const nc=out.nextCats=Object.assign({},out.nextCats||{}); ["Salaire","Allocations"].forEach(n=>{ if(nc[n]==="2026-12") nc[n]="0000-01"; }); out.ncInit=2; }
   if(out.ncInit<3){ (out.plans||[]).forEach(p=>{ if(p.kind==="income"&&p.freq==="monthly"&&(out.nextCats||{})[p.cat]&&isISO(p.date)&&+p.date.slice(8)<15){ p.date=addMonths(p.date.slice(0,7),-1)+"-25"; } }); out.ncInit=3; }
+  if(out.ncInit<4){ const ch=(out.accounts||[]).find(x=>x.cur==="CHF"), eu=(out.accounts||[]).find(x=>x.id==="cc")||(out.accounts||[]).find(x=>x.cur==="EUR"&&!x.savings&&!x.cash);
+    if(ch&&eu&&!(out.plans||[]).some(p=>p.kind==="transfer"&&p.freq==="monthly"&&p.from===ch.id)) (out.plans=out.plans||[]).push({id:"fxsal"+Math.random().toString(36).slice(2,8),kind:"transfer",freq:"monthly",date:"2026-12-25",end:"",from:ch.id,to:eu.id,amount:5000,nature:"fixe",persons:[],label:ch.name+" → "+eu.name});
+    out.ncInit=4; }
   out.v=4; return out;
 }
 let cfg=defaultCfg(), TX={};
