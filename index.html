@@ -97,6 +97,7 @@
 .pat{padding:14px 16px;margin-bottom:12px}.pat .pl{font-size:10.5px;letter-spacing:.14em;color:var(--muted);font-weight:800}.pr{display:flex;justify-content:space-between;align-items:flex-end;gap:8px}.pr>div{display:flex;flex-direction:column;gap:2px;min-width:0}
 .pv{font-family:var(--display);font-size:30px;font-weight:700;letter-spacing:-.02em}.pr small{font-size:12px;color:var(--muted)}.pr small .pos{color:var(--pos)}.pr small .neg{color:var(--neg)}
 .rep{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px;margin-top:12px}.rep i{display:block;height:100%;cursor:pointer}.repl{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px;font-size:11px;color:var(--muted)}.repl span{display:inline-flex;align-items:center;gap:4px}.repl i{width:7px;height:7px;border-radius:50%;display:inline-block}
+.apcard{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:var(--ink);margin:12px 0}.apcard .ci{display:flex;color:var(--accent)}.apcard .apm{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.apcard .apv{display:flex;flex-direction:column;align-items:flex-end}.apcard small{font-size:12px;color:var(--muted)}
 .acards{display:flex;flex-direction:column;gap:10px}.acard{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--ac);border-radius:18px;padding:12px 14px;color:var(--ink);text-align:left;font:inherit;width:100%}
 .acard.warn{border-color:var(--warn);border-left-color:var(--ac)}.acard.neg{border-color:var(--neg);border-left-color:var(--ac)}.acard .am{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.acard .an{font-size:12.5px;color:var(--muted);font-weight:700}.acard .an em{font-style:normal;color:var(--warn)}.acard.neg .an em{color:var(--neg)}
 .acard .av{font-family:var(--display);font-size:22px;font-weight:700;letter-spacing:-.02em}.acard small{font-size:11.5px;color:var(--muted)}.acard small .pos{color:var(--pos)}.acard small .neg{color:var(--neg)}.acard svg{flex:none}
@@ -826,7 +827,7 @@ input.picker{cursor:pointer;caret-color:transparent}
   <div class="logo" aria-hidden="true">mc</div>
   <div style="flex:1">
     <div class="app">Mes Comptes</div>
-    <div class="ver">v6.26 · <span class="dot" id="syncdot"></span><span id="synctxt">Chargement…</span></div>
+    <div class="ver">v6.27 · <span class="dot" id="syncdot"></span><span id="synctxt">Chargement…</span></div>
   </div>
   <button class="alertbtn" id="alertbtn" data-act="openAlerts" hidden aria-label="Points à vérifier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.3v.01"/></svg><span class="ab" id="alertn">0</span></button>
   <button class="histbtn prevbtn" data-act="openPrevSpace" aria-label="Prévisions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4.5V3h6v1.5"/><path d="M9 10h6M9 14h6M9 18h3"/></svg><i class="pdot" id="prevdot" hidden></i></button>
@@ -854,7 +855,7 @@ input.picker{cursor:pointer;caret-color:transparent}
 
 <script>
 "use strict";
-const VERSION = "6.26";
+const VERSION = "6.27";
 const LOCAL_ONLY=false, LOCAL_KEY="mcl.data";
 let PERSONS = [["famille","Famille"],["william","William"],["ingrid","Ingrid"],["leonard","Léonard"],["autre","Autre"]];
 const MEMBER_COLORS=["#C2603A","#C98F33","#6F8B4E","#4F6D8A","#8A4F6D","#3F8A86","#B85C8A","#5E7F3A"];
@@ -906,8 +907,11 @@ function defaultCats(){
 }
 const catType = c => c&&c.type==="income"?"income":"expense";
 const isSpecialCat = c => !!(c&&(c.group==="special"||c.special));
+// Catégorie « à part » (ex. construction de la maison) : touche les soldes des comptes, jamais le budget du mois.
+const isApart = n => { const c=typeof n==="string"?catByName(n):n; return !!(c&&c.apart&&catType(c)==="expense"&&!isSpecialCat(c)); };
+const rawKind = p => p.kind==="apart"?"expense":p.kind;
 const catUse = c => c&&(c.use==="fixe"||c.use==="variable")?c.use:"both";
-const catsOf = (kind,nature) => cfg.categories.filter(c=>catType(c)===(kind==="income"?"income":"expense")&&(kind==="income"||!nature||(nature==="special")===isSpecialCat(c))&&(kind==="income"||!(nature==="fixe"||nature==="variable")||catUse(c)==="both"||catUse(c)===nature));
+const catsOf = (kind,nature) => cfg.categories.filter(c=>catType(c)===(kind==="income"?"income":"expense")&&(kind==="income"||!nature||isApart(c)||(nature==="special")===isSpecialCat(c))&&(kind==="income"||!(nature==="fixe"||nature==="variable")||catUse(c)==="both"||catUse(c)===nature));
 const USE_FIXE=["logement","assurances","abonnements","frais bancaires"], USE_VAR=["courses","transport","sante","loisirs"];
 const NATURE_L = {fixe:"fixe",variable:"variable",special:"spéciale"};
 const NAT={fixe:["f","Fixe","cal"],variable:["v","Variable","wave"],special:["s","Spéciale","star"]};
@@ -949,6 +953,8 @@ function normCfg(c){
   if(out.ncInit<4){ const ch=(out.accounts||[]).find(x=>x.cur==="CHF"), eu=(out.accounts||[]).find(x=>x.id==="cc")||(out.accounts||[]).find(x=>x.cur==="EUR"&&!x.savings&&!x.cash);
     if(ch&&eu&&!(out.plans||[]).some(p=>p.kind==="transfer"&&p.freq==="monthly"&&p.from===ch.id)) (out.plans=out.plans||[]).push({id:"fxsal"+Math.random().toString(36).slice(2,8),kind:"transfer",freq:"monthly",date:"2026-12-25",end:"",from:ch.id,to:eu.id,amount:5000,nature:"fixe",persons:[],label:ch.name+" → "+eu.name});
     out.ncInit=4; }
+  if(!out.apInit){ if(!out.categories.some(k=>k.apart)){ const ex=out.categories.find(k=>k.type==="expense"&&!k.special&&/construction/.test(norm(k.name)));
+      if(ex){ ex.apart=true; ex.use="both"; delete ex.group; } else { const i=out.categories.findIndex(k=>norm(k.name)==="logement"); out.categories.splice(i>=0?i+1:0,0,{id:uid8(),name:"Construction maison",type:"expense",use:"both",apart:true,icon:"home",color:"#FFAE6B",subs:[]}); } } out.apInit=1; }
   out.v=4; return out;
 }
 let cfg=defaultCfg(), TX={};
@@ -1002,7 +1008,7 @@ function giftMonths(sub,y,m1,m2){ y=String(y); const mv=Object.entries(cfg.moves
   mv.forEach(([o,t])=>{ const om=+o.slice(5); if(o.slice(0,4)===y&&t.slice(0,4)!==y&&om>=m1&&om<=m2) out.push(t); }); return out; }
 function specSpentRange(cat,sub,y,m1,m2){ if(sub!=null&&cfg.moves){ let s=0; giftMonths(sub,y,m1,m2).forEach(k=>{ if(!TX[k]) return; effTx(k).forEach(t=>{ if(t.kind==="expense"&&t.cat===cat&&t.sub===sub) s+=conv(t.amount,curOf(t.acc),cfg.planRate); }); }); return r2(s); }
   let s=0; for(let m=m1;m<=m2;m++){ const k=`${y}-${pad(m)}`; if(!TX[k]) continue; effTx(k).forEach(t=>{ if(t.kind==="expense"&&t.cat===cat&&(sub==null||t.sub===sub)) s+=conv(t.amount,curOf(t.acc),cfg.planRate); }); } return r2(s); }
-function allPlans(){ if(!memo.has("plans")) memo.set("plans",cfg.plans.concat(virtualPlans())); return memo.get("plans"); }
+function allPlans(){ if(!memo.has("plans")) memo.set("plans",cfg.plans.map(p=>p.kind==="expense"&&isApart(p.cat)?Object.assign({},p,{kind:"apart"}):p).concat(virtualPlans())); return memo.get("plans"); }
 /* décalages ponctuels : cfg.moves["planId@AAAA-MM"]="AAAA-MM" */
 const mvOf=(pid,ym)=>(cfg.moves||{})[pid+"@"+ym];
 const mvInto=(pid,ym)=>Object.entries(cfg.moves||{}).filter(([k,t])=>t===ym&&k.slice(0,k.lastIndexOf("@"))===pid).map(([k])=>k.slice(k.lastIndexOf("@")+1));
@@ -1038,7 +1044,8 @@ function occAsTx(o){ const p=o.p;
 const isRefund = t => !!(t&&t.kind==="income"&&t.refund);
 // Pour les calculs, un remboursement devient une dépense négative de sa catégorie : il réduit la catégorie, pas les revenus.
 function refundNat(t){ const C=catByName(t.cat); if(isSpecialCat(C)) return "special"; const u=catUse(C); if(u==="fixe") return "fixe"; if(u==="variable") return "variable"; return t.nature==="fixe"||t.nature==="variable"?t.nature:"variable"; }
-function asEff(t){ return isRefund(t)?Object.assign({},t,{kind:"expense",amount:-t.amount,rf:true,nature:refundNat(t)}):t; }
+function asEff(t){ const e=asEff0(t); return e.kind==="expense"&&isApart(e.cat)?Object.assign({},e,{kind:"apart"}):e; }
+function asEff0(t){ return isRefund(t)?Object.assign({},t,{kind:"expense",amount:-t.amount,rf:true,nature:refundNat(t)}):t; }
 function refundNature(cat,sub){
   const c=catByName(cat); if(!c) return "variable"; if(isSpecialCat(c)) return "special";
   let best=null, bestSub=null;
@@ -1049,7 +1056,7 @@ function refundNature(cat,sub){
 }
 function txFlows(t){
   if(t.kind==="income") return [[t.acc,+t.amount]];
-  if(t.kind==="expense") return [[t.acc,-t.amount]];
+  if(t.kind==="expense"||t.kind==="apart") return [[t.acc,-t.amount]];
   if(t.kind==="adjust") return [[t.acc,+t.amount]];
   return [[t.from,-(t.amtFrom+(t.fee||0))],[t.to,+t.amtTo]];
 }
@@ -1060,10 +1067,11 @@ function effTx(ym){
   const r=(TX[ym]||[]).map(asEff);
   memo.set(k,r); return r;
 }
-const blank = () => ({net:Object.fromEntries(cfg.accounts.map(a=>[a.id,0])),income:0,fixed:0,variable:0,special:0,fees:0,cats:{},people:{},refunds:0,catRef:{},adjust:0,adjN:0,incCats:{}});
+const blank = () => ({net:Object.fromEntries(cfg.accounts.map(a=>[a.id,0])),income:0,fixed:0,variable:0,special:0,fees:0,cats:{},people:{},refunds:0,catRef:{},adjust:0,adjN:0,incCats:{},apart:0,apNet:{}});
 function addTx(X,t,r){
   for(const [id,d] of txFlows(t)) if(id in X.net) X.net[id]+=d;
   if(t.kind==="adjust"){ X.adjust+=conv(t.amount,curOf(t.acc),r); X.adjN++; return; }
+  if(t.kind==="apart"){ const cu=curOf(t.acc); X.apart+=conv(t.amount,cu,r); X.apNet[cu]=(X.apNet[cu]||0)+t.amount; return; }
   if(t.kind==="income"){ const v=conv(t.amount,curOf(t.acc),r); X.income+=v; if(X.incCats) X.incCats[t.cat||"Autres"]=(X.incCats[t.cat||"Autres"]||0)+v; }
   else if(t.kind==="expense"){
     const v=conv(t.amount,curOf(t.acc),r);
@@ -1082,7 +1090,7 @@ const shOcc=(o,m)=>o.p.kind==="income"&&!o.p.refund&&!!NCstart(o.p.cat)&&m>=NCst
 // Un change CHF → € fait à partir du 15 suit le salaire : il compte dans les zones € et CHF du mois suivant (les soldes des comptes ne bougent pas).
 const shFx=t=>t.kind==="transfer"&&curOf(t.from)==="CHF"&&curOf(t.to)==="EUR"&&dayOf(t.date)>=NC_DAY;
 function addFx(X,t,sg){ const n=X.shNet=X.shNet||{}; n.CHF=(n.CHF||0)-sg*t.amtFrom; n.EUR=(n.EUR||0)+sg*t.amtTo; }
-const zoneNetB=(X,cur)=>zoneNet(X,cur)+((X.shNet||{})[cur]||0);
+const zoneNetB=(X,cur)=>zoneNet(X,cur)+((X.shNet||{})[cur]||0)+((X.apNet||{})[cur]||0);
 function shIncoming(ym){ const pm=addMonths(ym,-1); if(!ncActive(pm)) return []; const pc=calcMonth(pm), out=[];
   if(pm<=CUR_YM) pc.tx.filter(t=>shTx(t,pm)).forEach(t=>out.push({label:`${t.cat} de ${monthName(pm)}`,amt:t.amount,cur:curOf(t.acc),note:"reçu le "+shortDate(t.date)}));
   (pm>=CUR_YM?pc.pointRows.filter(r=>!r.done&&shOcc(r.o,pm)):[]).forEach(r=>out.push({label:`${r.o.p.cat} de ${monthName(pm)}`,amt:occAsTx(r.o).amount,cur:curOf(r.o.p.acc),note:"attendu le "+shortDate(r.o.date)}));
@@ -1097,8 +1105,8 @@ function calcMonth(ym){
   if(memo.has(ym)) return memo.get(ym);
   let occ=allPlans().flatMap(p=>occurrences(p,ym)).sort((a,b)=>a.date<b.date?-1:1);
   const est=(cfg.varEst||{})[ym]||{}, seen=new Set();
-  occ.forEach(o=>{ if((isVarExp(o.p)||((o.p.kind==="expense"||o.p.kind==="transfer"||o.p.kind==="income")&&!o.p.virtual))&&est[o.p.id]!=null){ o.amount=seen.has(o.p.id)?0:+est[o.p.id]; seen.add(o.p.id); o.est=true; } });
-  Object.keys(est).filter(k=>k.startsWith("c:")).forEach(k=>{ const {cat,acc,sub,sub2}=estKeyParse(k); if(!accById(acc)) return; occ.push({p:{id:"est-"+k,virtual:true,kind:"expense",nature:"variable",label:catLabel(cat,sub,sub2),amount:+est[k],acc,cat,sub,sub2,persons:[],freq:"once",date:ym+"-01"},date:ym+"-01",key:"est-"+k+"@"+ym,label:cat,amount:+est[k],est:true}); });
+  occ.forEach(o=>{ if((isVarExp(o.p)||((o.p.kind==="expense"||o.p.kind==="transfer"||o.p.kind==="income"||o.p.kind==="apart")&&!o.p.virtual))&&est[o.p.id]!=null){ o.amount=seen.has(o.p.id)?0:+est[o.p.id]; seen.add(o.p.id); o.est=true; } });
+  Object.keys(est).filter(k=>k.startsWith("c:")).forEach(k=>{ const {cat,acc,sub,sub2}=estKeyParse(k); if(!accById(acc)) return; occ.push({p:{id:"est-"+k,virtual:true,kind:isApart(cat)?"apart":"expense",nature:"variable",label:catLabel(cat,sub,sub2),amount:+est[k],acc,cat,sub,sub2,persons:[],freq:"once",date:ym+"-01"},date:ym+"-01",key:"est-"+k+"@"+ym,label:cat,amount:+est[k],est:true}); });
   { const y=ym.slice(0,4), m=+ym.slice(5); occ.forEach(o=>{ if(o.p.virtual&&(o.p.special==="birthday"||o.p.special==="christmas")&&!o.est){ const gy=o.movedFrom?o.movedFrom.slice(0,4):y, gm=o.movedFrom?+o.movedFrom.slice(5):m, before=gm>1?specSpentRange(o.p.cat,o.p.sub,gy,1,gm-1):0; o.budget=o.p.amount; o.before=before; o.amount=r2(Math.max(0,o.p.amount-before));
       if(giftDone(subOf(o.p.cat,o.p.sub),gy)){ o.done=true; o.amount=r2(Math.max(0,o.movedFrom?effTx(ym).filter(t=>t.kind==="expense"&&t.cat===o.p.cat&&t.sub===o.p.sub).reduce((a,t)=>a+conv(t.amount,curOf(t.acc),cfg.planRate),0):specSpentRange(o.p.cat,o.p.sub,y,m,m))); } } }); }
   const SK=cfg.skips||{}, skK=o=>o.p.id+"@"+o.date.slice(0,7); const skipped=occ.filter(o=>SK[skK(o)]||SK[o.key]); occ=occ.filter(o=>!(SK[skK(o)]||SK[o.key]));
@@ -1254,7 +1262,7 @@ function setSync(s){
   const map={local:["ok","Enregistré sur cet appareil"],loading:["","Chargement…"],cloud:["ok","Synchronisé · chiffré"],saving:["ok","Enregistrement…"],offline:["warn","Hors ligne · sera envoyé"],err:["err","Échec de l'enregistrement"]};
   const [c,l]=map[s]||map.offline; const d=document.getElementById("syncdot"), t=document.getElementById("synctxt"); if(d) d.className="dot "+c; if(t) t.textContent=l;
 }
-function changed(){ memo.clear(); render(); if(stack.length&&["fixed","transfers","varList","catDetail","catPrev","people","person","journal","incomes","expenses","account","alerts","recent","display","gauges","calendar"].includes(topS().type)) setTimeout(renderSheet,0); scheduleSave(); }
+function changed(){ memo.clear(); render(); if(stack.length&&["fixed","apart","transfers","varList","catDetail","catPrev","people","person","journal","incomes","expenses","account","alerts","recent","display","gauges","calendar"].includes(topS().type)) setTimeout(renderSheet,0); scheduleSave(); }
 function scheduleSave(){ S.dirty=true; clearTimeout(saveT); saveT=setTimeout(doSave,700); }
 const isNetErr=e=>!navigator.onLine||/fetch|network|Failed to fetch|Load failed|NetworkError/i.test(String(e&&(e.message||e)));
 async function doSave(){
@@ -1719,7 +1727,7 @@ function wzGauge(d){ const ym=(d.date||TODAY).slice(0,7), c=calcMonth(ym); if(wz
 function gaugeBar(p,a){ if(!(p>0)) return `<span class="tb"><i style="width:0"></i></span><small class="tbn">${a>0?"hors budget":"sans budget"}</small>`; const pc=a/p, col=pc>1?"var(--neg)":pc>.85?"var(--warn)":"var(--vx)";
   return `<span class="tb"><i style="width:${Math.min(100,pc*100).toFixed(0)}%;background:${col}"></i></span><small class="tbn ${pc>1?"neg":""}">${pc>1?"dépassé de "+fmt0(a-p):fmt0(p-a)+" restants"}</small>`; }
 function catTile(c,d){ const col=catColor(c), g=d.kind==="expense"&&!d.refund?wzGauge(d).m[c.name]:null;
-  return `<button class="ctile ${d.cat===c.name?"on":""}" style="--cc:${col}" data-sid="${c.id}" data-act="wz" data-f="cat" data-v="${esc(c.name)}"><span class="ci">${catIcon(c,22)}</span><b>${esc(c.name)}</b>${g?gaugeBar(g.p,g.a):d.kind==="expense"&&!d.refund?gaugeBar(0,0):c.subs.length?`<small class="tbn">${c.subs.length} sous-cat.</small>`:""}</button>`; }
+  return `<button class="ctile ${d.cat===c.name?"on":""}" style="--cc:${col}" data-sid="${c.id}" data-act="wz" data-f="cat" data-v="${esc(c.name)}"><span class="ci">${catIcon(c,22)}</span><b>${esc(c.name)}</b>${g?gaugeBar(g.p,g.a):isApart(c)?`<small class="tbn">hors budget du mois</small>`:d.kind==="expense"&&!d.refund?gaugeBar(0,0):c.subs.length?`<small class="tbn">${c.subs.length} sous-cat.</small>`:""}</button>`; }
 function bubblesHtml(G){ const mx=Math.max(...G.map(o=>Math.max(o.p,o.a)),1);
   return `<div class="bubbles">${G.map(o=>{ const pc=o.p>0?o.a/o.p:9.99, sz=Math.round(58+62*Math.sqrt(Math.max(o.p,o.a)/mx)), k=pc>1?"over":pc>.85?"warn":"ok";
     const C=catByName(o.cat);
@@ -1738,10 +1746,11 @@ function homeHero(c,ym,main){
   if(al) cards.push(`<button class="story st-neg" data-act="openAlerts"><span class="sti">${I.alert||"⚠"}</span><b>${al} point${al>1?"s":""} à vérifier</b><small>doublons, écarts…</small></button>`);
   const nx=addMonths(CUR_YM,1); if(cur&&+TODAY.slice(8,10)>=25&&!isPrepared(nx)) cards.push(`<button class="story st-acc" data-act="openPrep" data-ym="${nx}"><span class="sti">${I.spark||"✦"}</span><b>Prépare ${monthName(nx)}</b><small>en quelques minutes</small></button>`);
   if(cur||ym>CUR_YM){ c.pointRows.filter(r=>!r.done&&r.o.p.kind!=="transfer"&&r.o.date>=(cur?TODAY:ym+"-01")).sort((x,y)=>x.o.date<y.o.date?-1:1).slice(0,3).forEach(r=>{ const inc=r.o.p.kind==="income";
-    cards.push(`<button class="story ${inc?"st-pos":"st-fx"}" data-act="${inc?"openIncomes":"openFixed"}"><span class="sti">${inc?"↓":I.cal}</span><b>${esc(r.o.label||r.o.p.label)}</b><small>${cur?whenTxt(r.o.date):shortDate(r.o.date)} · ${inc?"+":""}${fmt(r.planned,r.cur)}</small></button>`); }); }
+    cards.push(`<button class="story ${inc?"st-pos":"st-fx"}" data-act="${inc?"openIncomes":r.o.p.kind==="apart"?"openApart":"openFixed"}"><span class="sti">${inc?"↓":I.cal}</span><b>${esc(r.o.label||r.o.p.label)}</b><small>${cur?whenTxt(r.o.date):shortDate(r.o.date)} · ${inc?"+":""}${fmt(r.planned,r.cur)}</small></button>`); }); }
   const it=specItems(c,ym); it.events.forEach(e=>cards.push(`<button class="story st-sp" data-act="openGift" data-cid="${e.cid}" data-sid="${e.sid}" data-y="${e.y}"><span class="sti">🎁</span><b>${esc(e.name)}${e.done?" ✓":""}</b><small>${e.moved?"décalé en "+monthName(e.moved,"short"):cur?whenTxt(e.date):shortDate(e.date)}${e.gift?" · "+esc(e.gift):""}</small></button>`));
   if(it.xmas.length){ const d=it.xmas.filter(o=>o.done).length; cards.push(`<button class="story st-sp" data-act="openSpecList"><span class="sti">🎄</span><b>Cadeaux de Noël</b><small>${d} sur ${it.xmas.length} faits</small></button>`); }
   if(cards.length) h+=`<div class="stories" role="list">${cards.join("")}</div>`;
+  h+=apartCard(c,ym);
   // bulles
   const G=gaugeCats(c).filter(o=>o.p>0||o.a>0).sort((a,b)=>Math.max(b.p,b.a)-Math.max(a.p,a.a)).slice(0,9);
   if(G.length){ h+=bubblesHtml(G)+`<p class="note hnote">Touche une bulle pour le détail · appui long puis glisse sur une autre pour réallouer · <button class="lnk" style="display:inline;padding:0;font-size:inherit" data-act="openGauges">toutes les jauges</button></p>`; }
@@ -1843,6 +1852,7 @@ function viewMonth(){
     <button class="fl" data-act="openIncomes"><span class="fl-h"><span>Revenus</span><b class="pos">${fmt(incE,"EUR")}${!future?` <span class="mut" style="font-weight:600">/ ${fmt(incP,"EUR")}</span>`:""}</b></span><span class="trk"><i class="fill" data-w="${(incE/mx*100).toFixed(1)}" style="background:var(--pos)"></i>${incP>0&&!future?`<b class="mk" style="left:${(incP/mx*100).toFixed(1)}%"></b>`:""}</span><small>${incChf?`${fmt(incChf,"CHF")} au taux ${rate.toFixed(4).replace(".",",")}${c.hasRate?" (transfert du mois)":" (prévu)"}`:(future?"prévu":"aucun revenu reçu pour l'instant")}${incEur?` · dont ${fmt(incEur,"EUR")} en €`:""}</small></button>
     <button class="fl" data-act="openExpenses"><span class="fl-h"><span>Dépenses</span><b style="color:var(--accent)">${fmt(outE,"EUR")} <span class="mut" style="font-weight:600">/ ${fmt(expP,"EUR")}</span></b></span><span class="trk"><i class="fill" data-w="${(outE/mx*100).toFixed(1)}" style="background:${expA>expP&&expP>0?"var(--neg)":"var(--accent)"}"></i>${expP>0?`<b class="mk" style="left:${(expP/mx*100).toFixed(1)}%"></b>`:""}</span><small>${nExp} opération${nExp>1?"s":""} · le trait indique le prévu</small></button>
   </div>`;
+  if(!hero) h+=apartCard(c,ym);
   if(mode==="offline") h+=`<div class="banner">Hors ligne : tes modifications sont gardées sur ce téléphone et seront envoyées dès le retour du réseau.</div>`;
   const hasData=cfg.plans.length||Object.keys(TX).length;
   if(hasData&&mode!=="loading"&&(!cfg.lastBackup||(Date.parse(TODAY)-Date.parse(cfg.lastBackup))/864e5>30)) h+=`<div class="banner" style="display:flex;gap:10px;align-items:center;justify-content:space-between"><span>${cfg.lastBackup?"Ton dernier fichier de sauvegarde date de plus d'un mois.":"Aucun fichier de sauvegarde pour l'instant."}</span><button class="btn sm" data-act="tab" data-tab="reglages">Sauvegarder</button></div>`;
@@ -1961,16 +1971,18 @@ function varRow(v){
     <div class="amt"><b>${fmt(v.actual,cur,0)} <span class="mut" style="font-weight:600">/ ${fmt(v.planned,cur,0)}</span></b><small class="${rest<0?"neg":""}">${rest<0?"dépassé de "+fmt(-rest,cur,0):"reste "+fmt(rest,cur,0)}</small></div></button>`;
 }
 function txRow(t,acc,excluded){
+  if(t.kind==="apart"){ const f=findTx(t.id); if(f) t=f.t; }
+  const AP=(t.kind==="expense"||isRefund(t))&&isApart(t.cat);
   if(t.kind==="adjust") return `<button class="row" data-act="editTx" data-id="${t.id}"><span class="ni s sm" style="background:var(--surface-2);color:var(--muted);margin:0 3px" role="img" aria-label="Ajustement">⇅</span><div class="main"><div class="l">${esc(t.label||"Ajustement de solde")}</div><div class="m">${shortDate(t.date)} · ${esc(accName(t.acc))} · hors stats</div></div><div class="amt"><b class="${t.amount>0?"pos":""}">${sfmt(t.amount,curOf(t.acc))}</b><small>ajustement</small></div></button>`;
   let amt,meta; const RF=t.rf||isRefund(t);
-  if(acc){ const d=flowFor(t,acc); amt=`<b class="${d>0?"pos":""}">${sfmt(d,curOf(acc))}</b><small>${t.kind==="transfer"?"virement":RF?"remboursement":t.kind==="income"?"revenu":t.bulk?"total":t.nature}</small>`; }
+  if(acc){ const d=flowFor(t,acc); amt=`<b class="${d>0?"pos":""}">${sfmt(d,curOf(acc))}</b><small>${t.kind==="transfer"?"virement":RF?"remboursement":t.kind==="income"?"revenu":AP?"à part":t.bulk?"total":t.nature}</small>`; }
   if(t.kind==="transfer"){
     const cross=curOf(t.from)!==curOf(t.to);
     if(!acc) amt=`<b>${fmt(t.amtFrom,curOf(t.from))}</b><small>${cross?"→ "+fmt(t.amtTo,curOf(t.to)):"virement"}${t.fee?" · frais "+fmt(t.fee,curOf(t.from)):""}</small>`;
     meta=`${shortDate(t.date)} · ${accName(t.from)} → ${accName(t.to)}`;
   } else {
     if(!acc&&RF) amt=`<b class="pos">${sfmt(Math.abs(t.amount),curOf(t.acc))}</b><small>remboursement${t.link?" · prévu":""}</small>`;
-    else if(!acc){ const s=t.kind==="income"?1:-1; amt=`<b class="${t.kind==="income"?"pos":""} ${excluded?"mut":""}">${sfmt(s*t.amount,curOf(t.acc))}</b><small>${excluded?"compris dans le total":t.kind==="income"?"revenu":t.bulk?"total du mois":NATURE_L[t.nature]||"fixe"}${t.link&&!excluded?" · prévu":""}</small>`; }
+    else if(!acc){ const s=t.kind==="income"?1:-1; amt=`<b class="${t.kind==="income"?"pos":""} ${excluded?"mut":""}">${sfmt(s*t.amount,curOf(t.acc))}</b><small>${excluded?"compris dans le total":t.kind==="income"?"revenu":t.bulk?"total du mois":AP?"à part":NATURE_L[t.nature]||"fixe"}${t.link&&!excluded?" · prévu":""}</small>`; }
     meta=`${shortDate(t.date)} · ${RF?"déduit de ":""}${catLabel(t.cat,t.sub,t.sub2)} · ${accName(t.acc)}${t.kind!=="income"&&!RF&&personLabel(t)?" · "+personLabel(t):""}`;
   }
   const color=t.kind==="transfer"?accColor(t.to):accColor(t.acc), lead=t.kind==="expense"&&!RF&&!t.bulk?natIcon(natOf(t),t.acc):`<span class="cdot" style="--c:${color}"></span>`;
@@ -2094,7 +2106,7 @@ const YB={
     const top=Object.entries(day).sort((a,b)=>b[1]-a[1])[0];
     return ySec("Calendrier des dépenses","chaque jour de l'année",`<div class="card pad"><svg viewBox="0 0 316 134" width="100%" role="img" aria-label="Calendrier des dépenses de l'année">${cells}</svg><div class="legend" style="padding:6px 0 0"><span>moins</span>${["var(--surface-2)","#E8D2AE","#D2A65E","#A8661A","#6E3F0C"].map(c=>`<span><i style="background:${c};margin:0"></i></span>`).join("")}<span>plus</span></div>${top?`<p class="note" style="margin:6px 0 0">Jour le plus dépensier : ${longDate(top[0])}, ${fmt(top[1],"EUR")}.</p>`:""}</div>`); }},
   subs:{name:"Abonnements et fixes",desc:"ce que coûtent les dépenses fixes sur l'année",def:true,render(Y){
-    const L=cfg.plans.filter(p=>p.kind==="expense"&&p.nature==="fixe").map(p=>{ let n=0,tot=0; Y.rows.forEach(r=>{ const k=occurrences(p,r.ym).filter(o=>!(cfg.skips||{})[p.id+"@"+r.ym]).length; n+=k; tot+=k*conv(p.amount,curOf(p.acc),+cfg.planRate||1); }); return {p,n,tot}; }).filter(x=>x.n>0).sort((a,b)=>b.tot-a.tot);
+    const L=cfg.plans.filter(p=>p.kind==="expense"&&p.nature==="fixe"&&!isApart(p.cat)).map(p=>{ let n=0,tot=0; Y.rows.forEach(r=>{ const k=occurrences(p,r.ym).filter(o=>!(cfg.skips||{})[p.id+"@"+r.ym]).length; n+=k; tot+=k*conv(p.amount,curOf(p.acc),+cfg.planRate||1); }); return {p,n,tot}; }).filter(x=>x.n>0).sort((a,b)=>b.tot-a.tot);
     if(!L.length) return ySec("Abonnements et fixes","",`<div class="card pad"><p class="note" style="margin:0">Aucune dépense fixe prévue cette année.</p></div>`);
     const T=L.reduce((a,x)=>a+x.tot,0);
     return ySec("Abonnements et fixes",`${fmt(T,"EUR")} sur l'année`,`<div class="card list">${L.slice(0,8).map(x=>`<button class="row" data-act="editPlan" data-id="${x.p.id}"><div class="main"><div class="l">${esc(x.p.label)}</div><div class="m">${x.n} fois · ${fmt(x.p.amount,curOf(x.p.acc))}</div><div class="bar"><i style="width:${(x.tot/L[0].tot*100).toFixed(1)}%"></i></div></div><div class="amt"><b>${fmt(x.tot,"EUR")}</b><small>${Math.round(x.tot/T*100)} %</small></div></button>`).join("")}</div>${L.length>8?`<p class="note">+ ${L.length-8} autres.</p>`:""}`); }},
@@ -2369,7 +2381,7 @@ function viewPlans(){
     <div class="kpis"><div class="kpi"><span>Revenus</span><b>${fmt(inc,"EUR",0)}</b></div><div class="kpi"><span>Fixes</span><b>${fmt(fix,"EUR",0)}</b></div><div class="kpi"><span>Variables</span><b>${fmt(vr,"EUR",0)}</b></div></div>
     <p class="note" style="margin:10px 0 0">Les montants trimestriels, annuels… sont lissés sur 12 mois. Les CHF sont convertis au taux prévu (${String(cfg.planRate).replace(".",",")}).</p></div>`;
   h+=`<p class="note" style="margin-top:12px">Page de consultation. Pour créer ou modifier un événement : Réglages › Événements prévus.</p>`;
-  const groups=[["Revenus",p=>p.kind==="income"],["Dépenses fixes",p=>p.kind==="expense"&&p.nature==="fixe"],["Dépenses spéciales",p=>p.kind==="expense"&&p.nature==="special"&&!p.virtual],["Dépenses variables (budgets)",p=>p.kind==="expense"&&p.nature==="variable"&&!p.virtual],["Virements",p=>p.kind==="transfer"],["Anniversaires et Noël",p=>p.virtual]];
+  const groups=[["Revenus",p=>p.kind==="income"],["Dépenses fixes",p=>p.kind==="expense"&&p.nature==="fixe"],["Dépenses spéciales",p=>p.kind==="expense"&&p.nature==="special"&&!p.virtual],["Dépenses variables (budgets)",p=>p.kind==="expense"&&p.nature==="variable"&&!p.virtual],["À part (hors budget)",p=>p.kind==="apart"],["Virements",p=>p.kind==="transfer"],["Anniversaires et Noël",p=>p.virtual]];
   groups.forEach(([t,f])=>{
     const list=ps.filter(f).sort((a,b)=>a.date.slice(5)<b.date.slice(5)?-1:1); if(!list.length) return;
     h+=`<section class="block"><div class="bh"><h2>${t}</h2><div class="t">${list.length} élément${list.length>1?"s":""}</div></div><div class="card list">${list.map(p=>{
@@ -2410,7 +2422,7 @@ function closeSheet(){ stack=[]; document.getElementById("sheet").classList.remo
 function sheetHead(title,sub,extra){ return `<div class="grab"></div><div class="sh">${stack.length>1?`<button class="iconbtn" data-act="back" aria-label="Retour">${I.left}</button>`:""}<h3>${title}${sub?`<small>${sub}</small>`:""}</h3>${extra||""}<button class="iconbtn" data-act="close" aria-label="Fermer">${I.close}</button></div>`; }
 function renderSheet(){
   const s=topS(), el=document.getElementById("sheet"); if(!s) return;
-  const f={move:sheetMove,sim:sheetSim,bilan:sheetBilan,realloc:sheetRealloc,quick:sheetQuick,scMenu:sheetScMenu,adjust:sheetAdjust,adjInfo:sheetAdjInfo,gift:sheetGift,prep:sheetPrep,prevMonths:sheetPrevMonths,refundFix:sheetRefundFix,catPrev:sheetCatPrev,catAdd:sheetCatAdd,wizard:sheetWizard,income:sheetIncome,bulk:sheetBulk,account:sheetAccount,accounts:sheetAccounts,accEdit:sheetAccEdit,cats:sheetCats,catEdit:sheetCatEdit,merge:sheetMerge,mergeSub:sheetMergeSub,confirm:sheetConfirm,pin:sheetPin,mfa:sheetMfa,pass:sheetPass,expenses:sheetExpenses,chf:sheetChf,plans:sheetPlans,alerts:sheetAlerts,onboard:sheetOnboard,calendar:sheetCalendar,notif:sheetNotif,prev:sheetPrev,gauges:sheetGauges,display:sheetDisplay,look:sheetLook,accLook:sheetAccLook,recent:sheetRecent,members:sheetMembers,yearCfg:sheetYearCfg,yearPrev:sheetYearPrev,est:sheetEst,fixed:sheetFixed,transfers:sheetTransfers,occAct:sheetOccAct,varList:sheetVarList,catDetail:sheetCatDetail,people:sheetPeople,person:sheetPerson,journal:sheetJournal,security:sheetSecurity,yearSeries:sheetYearSeries,subEdit:sheetSubEdit,incomes:sheetIncomes}[s.type];
+  const f={move:sheetMove,sim:sheetSim,bilan:sheetBilan,realloc:sheetRealloc,quick:sheetQuick,scMenu:sheetScMenu,adjust:sheetAdjust,adjInfo:sheetAdjInfo,gift:sheetGift,prep:sheetPrep,prevMonths:sheetPrevMonths,refundFix:sheetRefundFix,catPrev:sheetCatPrev,catAdd:sheetCatAdd,wizard:sheetWizard,income:sheetIncome,bulk:sheetBulk,account:sheetAccount,accounts:sheetAccounts,accEdit:sheetAccEdit,cats:sheetCats,catEdit:sheetCatEdit,merge:sheetMerge,mergeSub:sheetMergeSub,confirm:sheetConfirm,pin:sheetPin,mfa:sheetMfa,pass:sheetPass,expenses:sheetExpenses,chf:sheetChf,plans:sheetPlans,alerts:sheetAlerts,onboard:sheetOnboard,calendar:sheetCalendar,notif:sheetNotif,prev:sheetPrev,gauges:sheetGauges,display:sheetDisplay,look:sheetLook,accLook:sheetAccLook,recent:sheetRecent,members:sheetMembers,yearCfg:sheetYearCfg,yearPrev:sheetYearPrev,est:sheetEst,fixed:sheetFixed,apart:sheetApart,transfers:sheetTransfers,occAct:sheetOccAct,varList:sheetVarList,catDetail:sheetCatDetail,people:sheetPeople,person:sheetPerson,journal:sheetJournal,security:sheetSecurity,yearSeries:sheetYearSeries,subEdit:sheetSubEdit,incomes:sheetIncomes}[s.type];
   el.classList.toggle("full",s.type==="prev"||s.type==="prep"); el.innerHTML=f(s); if(s.type==="plans"&&s.search&&s.q) filterPlans(s.q); updateLive();
 }
 function sheetConfirm(s){ return sheetHead(esc(s.title))+`<p>${esc(s.msg)}</p><div class="actions"><button class="btn danger block" data-act="confirmOk">${esc(s.ok)}</button><button class="btn block" data-act="back">Annuler</button></div>`; }
@@ -2445,9 +2457,9 @@ function applySub(d){
 }
 function pendingOcc(d){
   if(d.mode!=="tx"||!isISO(d.date)) return [];
-  if(d.kind==="expense"&&d.nature!=="fixe") return [];
+  if(d.kind==="expense"&&d.nature!=="fixe"&&!isApart(d.cat)) return [];
   const c=calcMonth(d.date.slice(0,7));
-  return c.pointRows.filter(r=>r.o.p.kind===d.kind&&!!r.o.p.refund===!!d.refund&&(!r.done||(d.id&&r.ts.some(t=>t.id===d.id)))).sort((a,b)=>(b.o.p.cat===d.cat)-(a.o.p.cat===d.cat));
+  return c.pointRows.filter(r=>(r.o.p.kind==="apart"?d.kind==="expense"&&isApart(d.cat):r.o.p.kind===d.kind)&&!!r.o.p.refund===!!d.refund&&(!r.done||(d.id&&r.ts.some(t=>t.id===d.id)))).sort((a,b)=>(b.o.p.cat===d.cat)-(a.o.p.cat===d.cat));
 }
 function validateDraft(d){
   if(!d.kind) return "Choisis dépense, revenu ou virement.";
@@ -2569,7 +2581,7 @@ function sheetWizardBase(s){
 function wzAdvance(s){ const d=s.d, st=wizSteps(d), i=st.indexOf(d.step); s.err=""; s.showNew=false; d.step=st[Math.min(st.length-1,i+1)]; }
 function findOcc(key){ const i=key.indexOf("@"); const p=allPlans().find(x=>x.id===key.slice(0,i)); if(!p) return null; const date=key.slice(i+1), c=calcMonth(date.slice(0,7)); const o=c.occ.find(x=>x.key===key)||c.skipped.find(x=>x.key===key)||occurrences(p,date.slice(0,7)).find(x=>x.key===key); return o||{p,date,key,label:p.label}; }
 function prefillFromOcc(d,o){
-  const p=o.p; d.link=o.key; d.label=o.label; applyKind(d,p.kind); d.link=o.key;
+  const p=o.p; d.link=o.key; d.label=o.label; applyKind(d,rawKind(p)); d.link=o.key;
   if(p.kind==="transfer"){ const a=planTransferAmounts(o.amount!=null?Object.assign({},p,{amount:o.amount}):p); d.from=p.from; d.to=p.to; d.amtFrom=numStr(a.amtFrom); d.amtTo=numStr(a.amtTo); d.fee=a.fee?numStr(a.fee):""; }
   else { if(p.refund) applyKind(d,"refund"); d.amount=numStr(o.amount!=null?o.amount:p.amount); d.acc=p.acc; d.cat=p.cat; d.sub=p.sub||""; d.sub2=p.sub2||""; d.persons=personsOf(p).slice(); d.personOther=p.personOther||""; d.nature=p.nature||"fixe"; }
 }
@@ -2741,7 +2753,24 @@ function occRow(r){
   const ic=r.skipped?'<span class="st">–</span>':r.done?`<span class="st done ${justDone(r.o.key)?"pop":""}">${I.check}</span>`:`<span class="st ${r.late?"late":""}">${r.late?I.clock:""}</span>`;
   return `<button class="row ${justDone(r.o.key)?"flashok":""}" data-act="occAct" data-key="${esc(r.o.key)}" ${r.skipped?'style="opacity:.6"':""}>${ic}<div class="main"><div class="l">${esc(r.o.label)}</div><div class="m">${esc(meta)}</div></div><div class="amt"><b>${val}</b><small>${occStatus(r)}</small></div></button>`;
 }
-function skippedRows(c,kind){ return (c.skipped||[]).filter(o=>kind==="transfer"?o.p.kind==="transfer":o.p.kind==="expense").map(o=>({o,ts:[],planned:o.amount!=null?o.amount:o.p.amount,actual:0,cur:curOf(o.p.kind==="transfer"?o.p.from:o.p.acc),done:false,late:false,skipped:true})); }
+/* ---------- dépenses à part (construction de la maison…) ---------- */
+function apartAll(cat){ const L=[]; for(const ym in TX) effTx(ym).forEach(t=>{ if(t.kind==="apart"&&(!cat||t.cat===cat)) L.push(t); }); return L.sort((x,y)=>x.date<y.date?1:-1); }
+const apartSum=L=>L.reduce((x,t)=>x+conv(t.amount,curOf(t.acc),calcMonth(t.date.slice(0,7)).rA),0);
+function apartCard(c,ym){ const all=apartAll().filter(t=>t.date.slice(0,7)<=ym), rs=c.pointRows.filter(r=>r.o.p.kind==="apart"&&!r.done&&ym>=CUR_YM); if(!all.length&&!rs.length) return "";
+  const cs=cfg.categories.filter(isApart), m=apartSum(all.filter(t=>t.date.slice(0,7)===ym)), pv=rs.reduce((x,r)=>x+conv(r.planned,r.cur,c.rP),0);
+  return `<button class="card pad apcard" data-act="openApart"><span class="ci">${catIcon(cs[0],22)}</span><span class="apm"><b>${esc(cs.length===1?cs[0].name:"Dépenses à part")}</b><small>hors budget du mois · total ${fmt(apartSum(all),"EUR")}</small>${pv>0.5?`<small>encore prévu ce mois : ${fmt(pv,"EUR")}</small>`:""}</span><span class="apv"><b>${fmt(m,"EUR")}</b><small>ce mois</small></span></button>`; }
+function sheetApart(s){ const c=calcMonth(s.ym), cs=cfg.categories.filter(isApart);
+  let h=sheetHead(cs.length===1?esc(cs[0].name):"Dépenses à part","À part du budget : débité de tes comptes, mais pas compté dans les dépenses du mois");
+  const all=apartAll(), rs=c.pointRows.filter(r=>r.o.p.kind==="apart").concat(skippedRows(c,"apart")).sort((a,b)=>a.o.date<b.o.date?-1:1);
+  h+=`<div class="sumgrid"><div><span>${monthName(s.ym).replace(/^./,x=>x.toUpperCase())}</span><b>${fmt(apartSum(all.filter(t=>t.date.slice(0,7)===s.ym)),"EUR")}</b></div><div><span>Total depuis le début</span><b>${fmt(apartSum(all),"EUR")}</b></div></div>`;
+  const g={}; all.forEach(t=>{ const sb=subOf(t.cat,t.sub), k=sb?catLabel(t.cat,t.sub):t.cat; (g[k]=g[k]||[]).push(t); }); const ks=Object.keys(g);
+  if(ks.length>1) h+=`<h4>Par poste</h4><div class="card pacc">${ks.map(k=>[k,apartSum(g[k])]).sort((x,y)=>y[1]-x[1]).map(([k,v])=>`<div><span>${esc(k)}</span><b>${fmt(v,"EUR")}</b></div>`).join("")}</div>`;
+  if(rs.length) h+=`<h4>Prévu en ${monthName(s.ym)}</h4><div class="card list">${rs.map(occRow).join("")}</div>`;
+  const by={}; all.forEach(t=>(by[t.date.slice(0,7)]=by[t.date.slice(0,7)]||[]).push(t));
+  Object.keys(by).sort().reverse().forEach(m=>{ h+=`<h4 style="text-transform:capitalize">${monthName(m)} ${m.slice(0,4)}</h4><div class="card list">${by[m].map(t=>txRow(t)).join("")}</div>`; });
+  if(!all.length) h+=`<p class="note">Rien pour l'instant.</p>`;
+  return h+`<div class="actions">${cs.map(k=>`<button class="btn primary block" data-act="apartAdd" data-cat="${esc(k.name)}">Ajouter une dépense${cs.length>1?" · "+esc(k.name):""}</button><button class="btn block" data-act="editCat" data-id="${k.id}">Modifier la catégorie${cs.length>1?" "+esc(k.name):""}</button>`).join("")}</div>`; }
+function skippedRows(c,kind){ return (c.skipped||[]).filter(o=>o.p.kind===kind).map(o=>({o,ts:[],planned:o.amount!=null?o.amount:o.p.amount,actual:0,cur:curOf(o.p.kind==="transfer"?o.p.from:o.p.acc),done:false,late:false,skipped:true})); }
 function sheetFixed(s){
   const c=calcMonth(s.ym), rs=c.pointRows.filter(r=>r.o.p.kind==="expense").concat(skippedRows(c,"expense")).sort((a,b)=>a.o.date<b.o.date?-1:1), un=c.unplanned.filter(t=>t.kind==="expense");
   const P=rs.filter(r=>!r.skipped).reduce((x,r)=>x+conv(r.planned,r.cur,c.rP),0), A=rs.reduce((x,r)=>x+conv(r.actual,r.cur,c.rA),0)+un.reduce((x,t)=>x+conv(t.amount,curOf(t.acc),c.rA),0);
@@ -2761,10 +2790,10 @@ function sheetTransfers(s){
   return h;
 }
 function sheetOccAct(s){
-  const c=calcMonth(s.ym); let r=c.pointRows.find(x=>x.o.key===s.key); const sk=!r?skippedRows(c,"expense").concat(skippedRows(c,"transfer")).find(x=>x.o.key===s.key):null;
+  const c=calcMonth(s.ym); let r=c.pointRows.find(x=>x.o.key===s.key); const sk=!r?skippedRows(c,"expense").concat(skippedRows(c,"transfer"),skippedRows(c,"apart")).find(x=>x.o.key===s.key):null;
   r=r||sk; if(!r) return sheetHead("Introuvable")+`<div class="acts"><button class="btn block" data-act="back">Retour</button></div>`;
   const p=r.o.p, isT=p.kind==="transfer", cross=isT&&curOf(p.from)!==curOf(p.to);
-  const pickAcc=!isT&&p.kind==="expense"&&!r.done&&!r.skipped;
+  const pickAcc=!isT&&rawKind(p)==="expense"&&!r.done&&!r.skipped;
   if(pickAcc&&!(s.acc&&accById(s.acc))) s.acc=p.acc;
   let h=sheetHead(esc(r.o.label),isT?`${esc(accName(p.from))} → ${esc(accName(p.to))}`:esc(r.done&&r.ts[0]?"prélevé sur "+accName(r.ts[0].acc):pickAcc?"prévu sur "+accName(p.acc):accName(p.acc)));
   h+=`<div class="occhead"><b>${fmt(r.done?r.actual:r.planned,r.cur)}</b><small>${r.done?`confirmé le ${shortDate(r.ts[0].date)} · prévu ${fmt(r.planned,r.cur)}`:r.skipped?"échéance annulée pour ce mois":`prévu ${p.noDate?"dans le mois":"le "+shortDate(r.o.date)}`}</small></div><div class="acts">`;
@@ -2777,8 +2806,8 @@ function sheetOccAct(s){
   return h;
 }
 function confirmOcc(o,acc){
-  const p=o.p, t={id:uid8(),date:p.noDate?(o.date.slice(0,7)===CUR_YM?TODAY:o.date):o.date,kind:p.kind,label:o.label,persons:personsOf(p).slice(),personOther:p.personOther||"",link:o.key};
-  if(p.kind==="transfer") Object.assign(t,{from:p.from,to:p.to,nature:"fixe"},planTransferAmounts(o.amount!=null?Object.assign({},p,{amount:o.amount}):p)); else Object.assign(t,{amount:o.amount!=null?o.amount:p.amount,acc:acc&&accById(acc)&&p.kind==="expense"?acc:p.acc,cat:p.cat,sub:p.sub||"",sub2:p.sub2||"",nature:p.nature||"fixe"}); if(p.refund&&p.kind==="income") t.refund=true;
+  const p=o.p, t={id:uid8(),date:p.noDate?(o.date.slice(0,7)===CUR_YM?TODAY:o.date):o.date,kind:rawKind(p),label:o.label,persons:personsOf(p).slice(),personOther:p.personOther||"",link:o.key};
+  if(p.kind==="transfer") Object.assign(t,{from:p.from,to:p.to,nature:"fixe"},planTransferAmounts(o.amount!=null?Object.assign({},p,{amount:o.amount}):p)); else Object.assign(t,{amount:o.amount!=null?o.amount:p.amount,acc:acc&&accById(acc)&&rawKind(p)==="expense"?acc:p.acc,cat:p.cat,sub:p.sub||"",sub2:p.sub2||"",nature:p.nature||"fixe"}); if(p.refund&&p.kind==="income") t.refund=true;
   const docs=new Set(); upsertTx(t,docs); changed([...docs]); return t;
 }
 function varListRows(c,special){ return c.varRows.filter(v=>isSpecialCat(catByName(v.cat))===special); }
@@ -3129,9 +3158,10 @@ function filterPlans(q){
 }
 const PLAN_GROUPS=[
   {k:"inc",t:"Revenus",c:"var(--pos)",ic:()=>I.in,f:p=>p.kind==="income"},
-  {k:"fix",t:"Dépenses fixes",c:"var(--title)",ic:()=>I.fixed,f:p=>p.kind==="expense"&&p.nature==="fixe"},
-  {k:"var",t:"Dépenses variables",c:"var(--ochre)",ic:()=>I.basket,f:p=>p.kind==="expense"&&p.nature==="variable"},
-  {k:"spe",t:"Dépenses spéciales",c:"var(--accent)",ic:()=>I.spark,f:p=>p.kind==="expense"&&p.nature==="special"},
+  {k:"fix",t:"Dépenses fixes",c:"var(--title)",ic:()=>I.fixed,f:p=>p.kind==="expense"&&p.nature==="fixe"&&!isApart(p.cat)},
+  {k:"var",t:"Dépenses variables",c:"var(--ochre)",ic:()=>I.basket,f:p=>p.kind==="expense"&&p.nature==="variable"&&!isApart(p.cat)},
+  {k:"spe",t:"Dépenses spéciales",c:"var(--accent)",ic:()=>I.spark,f:p=>p.kind==="expense"&&p.nature==="special"&&!isApart(p.cat)},
+  {k:"ap",t:"À part (hors budget)",c:"var(--title)",ic:()=>I.star,f:p=>p.kind==="expense"&&isApart(p.cat)},
   {k:"tr",t:"Virements",c:"var(--title)",ic:()=>I.swap,f:p=>p.kind==="transfer"},
   {k:"gift",t:"Anniversaires et Noël",c:"var(--neg)",ic:()=>I.tag,f:null}];
 function sheetPlans(s){
@@ -3171,7 +3201,8 @@ function sheetCatEdit(s){
     h+=fld("Couleur",`<div class="colpick">${CC.map(x=>`<button type="button" class="${x===cc?"on":""}" style="background:${x}" data-act="catColor" data-v="${x}" aria-label="Couleur ${x}"></button>`).join("")}</div>`); }
   if(c.special) h+=fld("Compte utilisé par défaut",sel("acc",cfg.accounts.map(a=>[a.id,a.name])));
   else h+=fld("Type",`<div class="seg">${[["expense","Dépense"],["special","Spéciale"],["income","Revenu"]].map(([v,l])=>`<button type="button" data-act="catType" data-v="${v}" class="${(v==="special"?isSpecialCat(c):v==="expense"?catType(c)==="expense"&&!isSpecialCat(c):catType(c)==="income")?"on":""}">${l}</button>`).join("")}</div>`);
-  if(catType(c)==="expense"&&!isSpecialCat(c)) h+=fld("Utilisée pour",`<div class="seg">${[["fixe","Fixes"],["variable","Variables"],["both","Les deux"]].map(([v,l])=>`<button type="button" data-act="catUse" data-v="${v}" class="${catUse(c)===v?"on":""}">${l}</button>`).join("")}</div>`,"Seules ces dépenses proposeront cette catégorie quand tu en crées une.");
+  if(catType(c)==="expense"&&!isSpecialCat(c)) h+=fld("Budget du mois",`<div class="seg">${[["","Compte dedans"],["1","À part"]].map(([v,l])=>`<button type="button" data-act="catApart" data-v="${v}" class="${!!c.apart===!!v?"on":""}">${l}</button>`).join("")}</div>`,"« À part » : les dépenses sortent bien de tes comptes, mais ne comptent ni dans le résultat, ni dans les dépenses, ni dans le Récap.");
+  if(catType(c)==="expense"&&!isSpecialCat(c)&&!c.apart) h+=fld("Utilisée pour",`<div class="seg">${[["fixe","Fixes"],["variable","Variables"],["both","Les deux"]].map(([v,l])=>`<button type="button" data-act="catUse" data-v="${v}" class="${catUse(c)===v?"on":""}">${l}</button>`).join("")}</div>`,"Seules ces dépenses proposeront cette catégorie quand tu en crées une.");
   h+=`</div>`;
   const spent=(subId,y)=>specSpentRange(c.name,subId,String(y),1,12);
   if(c.special==="christmas"&&c.subs.length){
@@ -3351,7 +3382,7 @@ document.addEventListener("click",async e=>{
       if(S.e&&S.acc!=="all") parts.push(`un virement de ${fmt(S.e,"EUR")} par mois vers l'épargne`);
       askConfirm("Appliquer le scénario ?",`Ça va créer ou modifier : ${parts.join(", ")}. Tu pourras tout changer ensuite dans les prévisions.`,"Appliquer",()=>{
         if(S.x){ const inc=S.x>0, cat=inc?(catsOf("income")[0]||{}).name:(catByName("Divers")?"Divers":(catsOf("expense")[0]||{}).name); cfg.plans.push({id:uid8(),kind:inc?"income":"expense",nature:"fixe",label:inc?"Revenu en plus":"Dépense en plus",amount:Math.abs(S.x),acc:eurMain()||cfg.accounts[0].id,cat,freq:"monthly",date:nx+"-01",persons:[]}); }
-        if(S.v) cfg.plans.filter(p=>p.kind==="expense"&&p.nature==="variable"&&p.freq==="monthly").forEach(p=>{ p.amount=r2(+p.amount*(1+S.v/100)); });
+        if(S.v) cfg.plans.filter(p=>p.kind==="expense"&&p.nature==="variable"&&p.freq==="monthly"&&!isApart(p.cat)).forEach(p=>{ p.amount=r2(+p.amount*(1+S.v/100)); });
         if(S.e&&S.acc!=="all"){ const a=accById(S.acc), sav=isSavAcc(a)?a:cfg.accounts.find(isSavAcc), src=eurMain(); if(sav&&src&&sav.id!==src) cfg.plans.push({id:uid8(),kind:"transfer",nature:"fixe",label:"Épargne en plus",amount:S.e,from:src,to:sav.id,freq:"monthly",date:nx+"-01",persons:[]}); }
         ui.sim={acc:S.acc,v:0,x:0,e:0}; popSheet(); changed(["config"]); toast("Scénario appliqué"); }); break; }
     case "openBilan": pushOrOpen({type:"bilan",ym:ui.ym}); break;
@@ -3395,7 +3426,7 @@ document.addEventListener("click",async e=>{
     case "confirmOk": { const run=s&&s.run; if(run) run(); break; }
     case "point": {
       const o=findOcc(a.dataset.key); if(!o) break; const p=o.p;
-      const t={id:uid8(),date:o.date,kind:p.kind,label:o.label,persons:personsOf(p).slice(),personOther:p.personOther||"",link:o.key};
+      const t={id:uid8(),date:o.date,kind:rawKind(p),label:o.label,persons:personsOf(p).slice(),personOther:p.personOther||"",link:o.key};
       if(p.kind==="transfer") Object.assign(t,{from:p.from,to:p.to,nature:"fixe"},planTransferAmounts(o.amount!=null?Object.assign({},p,{amount:o.amount}):p)); else Object.assign(t,{amount:p.amount,acc:p.acc,cat:p.cat,sub:p.sub||"",nature:p.nature||"fixe"});
       const docs=new Set(); upsertTx(t,docs); changed([...docs]); if(stack.length) renderSheet();
       toast(`« ${o.label} » pointé au montant prévu`,()=>{ const dd=new Set(); removeTx(t.id,dd); changed([...dd]); if(stack.length) renderSheet(); });
@@ -3588,7 +3619,7 @@ document.addEventListener("click",async e=>{
     case "alertLink": { const f=findTx(a.dataset.id); if(!f) break; f.t.link=a.dataset.key; changed(["tx-"+f.ym]); toast("Rattachée à l'échéance",()=>{ const g=findTx(a.dataset.id); if(g){ delete g.t.link; changed(["tx-"+g.ym]); } }); break; }
     case "occAct": pushOrOpen({type:"occAct",ym:s?s.ym:ui.ym,key:a.dataset.key}); break;
     case "occConfirm": { const o=findOcc(s.key); if(!o) break; const t=confirmOcc(o,s.acc); popSheet(); toast(`« ${o.label} » confirmé`,()=>{ const dd=new Set(); removeTx(t.id,dd); changed([...dd]); if(stack.length) renderSheet(); }); break; }
-    case "occOther": { const o=findOcc(s.key); if(!o) break; const d=newWizard("tx"); d.date=o.p.noDate?(o.date.slice(0,7)===CUR_YM?TODAY:o.date):o.date; prefillFromOcc(d,o); if(o.p.kind==="expense"&&s.acc&&accById(s.acc)) d.acc=s.acc; d.step="amount"; pushSheet({type:"wizard",d}); break; }
+    case "occOther": { const o=findOcc(s.key); if(!o) break; const d=newWizard("tx"); d.date=o.p.noDate?(o.date.slice(0,7)===CUR_YM?TODAY:o.date):o.date; prefillFromOcc(d,o); if(rawKind(o.p)==="expense"&&s.acc&&accById(s.acc)) d.acc=s.acc; d.step="amount"; pushSheet({type:"wizard",d}); break; }
     case "occSkip": { cfg.skips=cfg.skips||{}; const sk=s.key.replace(/@(\d{4}-\d{2})-\d{2}$/,"@$1"); cfg.skips[sk]=true; popSheet(); changed(["config"]); toast("Échéance annulée pour ce mois",()=>{ delete cfg.skips[sk]; changed(["config"]); if(stack.length) renderSheet(); }); break; }
     case "occUnskip": { if(cfg.skips){ delete cfg.skips[s.key]; delete cfg.skips[s.key.replace(/@(\d{4}-\d{2})-\d{2}$/,"@$1")]; } popSheet(); changed(["config"]); toast("Échéance rétablie"); break; }
     case "occUnconfirm": { const r=calcMonth(s.ym).pointRows.find(x=>x.o.key===s.key); if(!r) break; askConfirm("Annuler la confirmation ?","L'opération enregistrée sera supprimée et l'échéance repassera « à venir ».","Annuler la confirmation",()=>{ const docs=new Set(); r.ts.forEach(t=>removeTx(t.id,docs)); stack.splice(-2,2); changed([...docs]); if(stack.length) renderSheet(); else closeSheet(); toast("Confirmation annulée"); }); break; }
@@ -3599,6 +3630,9 @@ document.addEventListener("click",async e=>{
     case "openIncomes": openSheet({type:"incomes",ym:ui.ym}); break;
     case "openIncomeEntry": openIncome(true); break;
     case "catUseBoth": { const c=cfg.categories.find(x=>x.id===a.dataset.id); if(c){ c.use="both"; changed(["config"]); toast("Catégorie utilisable pour les deux"); } break; }
+    case "openApart": openSheet({type:"apart",ym:ui.ym}); break;
+    case "apartAdd": { const d=newWizard("tx","expense"); d.cat=a.dataset.cat; d.nature="fixe"; d.step=needSub(d)?"sub":"amount"; closeSheet(); openSheet({type:"wizard",d}); break; }
+    case "catApart": { const c=cfg.categories.find(x=>x.id===s.id); if(c){ c.apart=!!a.dataset.v; if(c.apart) c.use="both"; changed(["config"]); renderSheet(); toast(c.apart?"Compté à part du budget":"Compté dans le budget"); } break; }
     case "catUse": { const c=cfg.categories.find(x=>x.id===s.id); if(c){ c.use=a.dataset.v; changed(["config"]); renderSheet(); toast("Enregistré"); } break; }
     case "catType": { const c=cfg.categories.find(x=>x.id===s.id); if(c){ c.type=a.dataset.v==="income"?"income":"expense"; if(a.dataset.v==="special") c.group="special"; else delete c.group; changed(["config"]); renderSheet(); toast("Type enregistré"); } break; }
     case "bulkFill": { const pc=calcMonth(addMonths(s.ym,-1)); s.keys.forEach(k=>{ if(!String(s.d["v:"+k]||"").trim()){ const pv=pc.varRows.find(x=>x.key===k); if(pv&&pv.actual>0) s.d["v:"+k]=numStr(pv.actual); } }); renderSheet(); break; }
@@ -4322,10 +4356,10 @@ function sheetGauges(s){
 /* ---------- calendrier ---------- */
 function dayItems(ym){
   const c=calcMonth(ym), map={}, add=(d,it)=>{ (map[d]=map[d]||[]).push(it); };
-  c.occ.forEach(o=>{ if(o.p.noDate||isVarExp(o.p)&&o.p.noDate) return; if(o.p.special==="birthday") return; const amt=o.amount!=null?o.amount:o.p.amount, k=o.p.kind;
+  c.occ.forEach(o=>{ if(o.p.noDate||isVarExp(o.p)&&o.p.noDate) return; if(o.p.special==="birthday") return; const amt=o.amount!=null?o.amount:o.p.amount, k=rawKind(o.p);
     const done=c.pointRows.some(r=>r.o.key===o.key&&r.done);
     add(o.date,{t:"plan",kind:k,label:o.label,amt,cur:curOf(k==="transfer"?o.p.from:o.p.acc),done,key:o.key,id:o.p.id,zero:!(amt>0)}); });
-  c.tx.forEach(t=>add(t.date,{t:"tx",kind:t.rf?"income":t.kind,label:t.label||t.cat||"Opération",amt:t.kind==="transfer"?t.amtFrom:Math.abs(t.amount),cur:curOf(t.kind==="transfer"?t.from:t.acc),id:t.id,linked:!!t.link}));
+  c.tx.forEach(t=>add(t.date,{t:"tx",kind:t.rf?"income":rawKind(t),label:t.label||t.cat||"Opération",amt:t.kind==="transfer"?t.amtFrom:Math.abs(t.amount),cur:curOf(t.kind==="transfer"?t.from:t.acc),id:t.id,linked:!!t.link}));
   specItems(c,ym).events.filter(e=>!e.moved).forEach(e=>add(e.date,{t:"bday",label:`Anniversaire ${e.name}${e.age!=null?` · ${e.age} ans`:""}`,amt:e.budget,cur:"EUR"}));
   return map;
 }
